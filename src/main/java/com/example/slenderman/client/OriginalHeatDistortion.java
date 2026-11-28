@@ -354,9 +354,9 @@ public final class OriginalHeatDistortion {
         main.bindWrite(false);
 
         long slot = System.nanoTime() / FLICKER_SLOT_NANOS;
-        long hh = slot * 0x9E3779B97F4A7C15L;
-        hh ^= (hh >>> 31);
-        float seed = ((hh >>> 8) & 0xFFFL) / 4096.0F * 8.0F;          // every flash looks different
+        long hash = slot * 0x9E3779B97F4A7C15L;
+        hash ^= (hash >>> 31);
+        float seed = ((hash >>> 8) & 0xFFFL) / 4096.0F * 8.0F;          // every flash looks different
         float time = (System.nanoTime() / 1_000_000L % 3_600_000L) / 1000.0F;
 
         Matrix4f m = poseStack.last().pose();
