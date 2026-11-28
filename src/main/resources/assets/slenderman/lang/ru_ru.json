@@ -1,1 +1,10 @@
-{ "entity.slenderman.slenderman": "Слендермен", "item.slenderman.slenderman_spawn_egg": "Яйцо призыва Слендермена" }
+{
+  "entity.slenderman.slenderman": "Слендермен",
+  "item.slenderman.slenderman_spawn_egg": "Яйцо призыва Слендермена",
+  "item.slenderman.slender_decal_white": "Белый рисунок",
+  "item.slenderman.slender_decal_slender": "Рисунок: Слендермен",
+  "item.slenderman.slender_decal_tree_a": "Рисунок: деревья 1",
+  "item.slenderman.slender_decal_tree_b": "Рисунок: деревья 2",
+  "entity.slenderman.slender_decal": "Рисунок",
+  "message.slenderman.decal_no_room": "Здесь рисунку не хватает места"
+}

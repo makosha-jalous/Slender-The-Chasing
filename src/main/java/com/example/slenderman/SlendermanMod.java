@@ -54,6 +54,27 @@ public class SlendermanMod {
                     .build("slender_page"));
 
     /**
+     * a pencil drawing stuck to a surface (see SlenderDecalEntity): white scribble, Slenderman, trees. Static, like the pages.
+     */
+    public static final RegistryObject<EntityType<SlenderDecalEntity>> DECAL = ENTITIES.register("slender_decal",
+            () -> EntityType.Builder.<SlenderDecalEntity>of(SlenderDecalEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build("slender_decal"));
+
+    /** the 4 drawings as items (slender_decal_white, _slender, _tree_a, _tree_b), tab "Misc". Right click on a surface sticks the drawing there. */
+    public static final List<RegistryObject<Item>> DECAL_ITEMS = List.of(
+            registerDecal(SlenderDecalEntity.WHITE), registerDecal(SlenderDecalEntity.SLENDER),
+            registerDecal(SlenderDecalEntity.TREE_A), registerDecal(SlenderDecalEntity.TREE_B));
+
+    private static RegistryObject<Item> registerDecal(int variant) {
+        return ITEMS.register("slender_decal_" + SlenderDecalEntity.NAMES[variant],
+                () -> new SlenderDecalItem(variant, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+    }
+
+    /**
      * the 8 pages as items (slender_page_1 .. slender_page_8), found in the creative tab "Misc".
      * Right click on a block surface sticks the page there.
      */
