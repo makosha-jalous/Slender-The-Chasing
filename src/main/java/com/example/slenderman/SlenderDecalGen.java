@@ -33,7 +33,7 @@ import java.util.function.Predicate;
 /**
  * Puts the pencil drawings into the world. Every chunk of the overworld is looked at ONCE (when it is first loaded; the chunks
  * that are already done are remembered in the save of the world), and with some chance gets:
- *   - a black group on rock (caves, big cliffs): Slenderman alone, or with one tree picture in his upper left / upper right corner,
+ *   - a black group on rock (caves, big cliffs; on walls or on the floor): Slenderman alone, or with one tree picture in his upper left / upper right corner,
  *     or with two (one in an upper corner, the other in the opposite lower corner); very rarely on the wall of a house;
  *   - a white scribble on a dark surface (wall or floor);
  *   - a tree picture alone on rock.
@@ -229,23 +229,24 @@ public class SlenderDecalGen {
     private static int group(ServerLevel level, ChunkPos cp, RandomSource r, boolean house) {
         Predicate<BlockState> pred = house ? SlenderDecalGen::isHouseWall : SlenderDecalGen::isRock;
         for (int t = 0; t < TRIES; t++) {
-            Spot s = probe(level, cp, r, pred, false);
+            Spot s = probe(level, cp, r, pred, !house);   // Slenderman and the trees can also lie on the floor
             if (s == null) continue;
             if (house) {
                 BlockPos front = s.support.relative(s.face);
                 if (level.canSeeSky(front) || front.getY() < level.getSeaLevel() - 6) continue;   // not under a roof / not underground
             }
             Direction face = s.face;
-            Direction[] ax = SlenderDecalEntity.axes(face, 0);
+            int spin = face.getAxis().isVertical() ? r.nextInt(4) : 0;   // floor: the whole group is turned the same way
+            Direction[] ax = SlenderDecalEntity.axes(face, spin);
             Direction right = ax[0], up = ax[1];
             float hs = randomHeight(r);
             float ws = hs * SlenderDecalEntity.ASPECT[SlenderDecalEntity.SLENDER];
             Vec3 c = SlenderDecalEntity.faceCentre(s.support, face, SlenderDecalEntity.OFFSET);
             c = shift(shift(c, right, r.nextFloat() - 0.5D), up, r.nextFloat() - 0.5D);
             ChunkPos limit = cp;
-            if (!SlenderDecalEntity.fits(level, face, c, ws, hs, 0, limit, pred, true)) continue;
+            if (!SlenderDecalEntity.fits(level, face, c, ws, hs, spin, limit, pred, true)) continue;
             Piece main = new Piece(SlenderDecalEntity.SLENDER, c, hs, false);
-            if (!free(level, face, 0, main)) continue;
+            if (!free(level, face, spin, main)) continue;
 
             List<Piece> pieces = new ArrayList<>();
             pieces.add(main);
@@ -262,9 +263,9 @@ public class SlenderDecalGen {
                 Vec3 tc = shift(shift(c, right, offR), up, offU);
                 tc = shift(tc, face, 0.004D * (i + 1));                   // a hair apart, so overlapping pictures do not flicker
                 Piece tree = new Piece(variant, tc, ht, r.nextBoolean());
-                if (SlenderDecalEntity.fits(level, face, tc, wt, ht, 0, limit, pred, true) && free(level, face, 0, tree)) pieces.add(tree);
+                if (SlenderDecalEntity.fits(level, face, tc, wt, ht, spin, limit, pred, true) && free(level, face, spin, tree)) pieces.add(tree);
             }
-            for (Piece p : pieces) SlenderDecalEntity.spawn(level, p.variant, face, p.centre, p.height, 0, p.flip);
+            for (Piece p : pieces) SlenderDecalEntity.spawn(level, p.variant, face, p.centre, p.height, spin, p.flip);
             return pieces.size();
         }
         return 0;
@@ -300,19 +301,20 @@ public class SlenderDecalGen {
     private static int trees(ServerLevel level, ChunkPos cp, RandomSource r) {
         Predicate<BlockState> pred = SlenderDecalGen::isRock;
         for (int t = 0; t < TRIES; t++) {
-            Spot s = probe(level, cp, r, pred, false);
+            Spot s = probe(level, cp, r, pred, true);
             if (s == null) continue;
             Direction face = s.face;
-            Direction[] ax = SlenderDecalEntity.axes(face, 0);
+            int spin = face.getAxis().isVertical() ? r.nextInt(4) : 0;
+            Direction[] ax = SlenderDecalEntity.axes(face, spin);
             int variant = r.nextBoolean() ? SlenderDecalEntity.TREE_A : SlenderDecalEntity.TREE_B;
             float h = randomHeight(r);
             float w = h * SlenderDecalEntity.ASPECT[variant];
             Vec3 c = SlenderDecalEntity.faceCentre(s.support, face, SlenderDecalEntity.OFFSET);
             c = shift(shift(c, ax[0], r.nextFloat() - 0.5D), ax[1], r.nextFloat() - 0.5D);
-            if (!SlenderDecalEntity.fits(level, face, c, w, h, 0, cp, pred, true)) continue;
+            if (!SlenderDecalEntity.fits(level, face, c, w, h, spin, cp, pred, true)) continue;
             Piece piece = new Piece(variant, c, h, false);
-            if (!free(level, face, 0, piece)) continue;
-            SlenderDecalEntity.spawn(level, variant, face, c, h, 0, r.nextBoolean());
+            if (!free(level, face, spin, piece)) continue;
+            SlenderDecalEntity.spawn(level, variant, face, c, h, spin, r.nextBoolean());
             return 1;
         }
         return 0;
