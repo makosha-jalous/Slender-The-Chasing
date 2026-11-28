@@ -68,12 +68,21 @@ public final class OriginalHeatDistortion {
     // ---- the MASK version (the one that is used now): a rectangle in front of Slenderman, drawn on the screen ----
     /** false = the old ellipsoid drawn in the world is off (it did not show with shader packs); true = bring it back. */
     private static final boolean WORLD_STAGE = false;
-    private static final float MASK_WIDTH = 8.0F;          // blocks: much wider than the figure
-    private static final float MASK_BELOW = 0.4F;          // blocks below his feet
-    private static final float MASK_ABOVE = 1.6F;          // blocks above his head
-    private static final float MASK_FRONT = 1.5F;          // blocks in front of him (towards the player)
-    private static final float MASK_MIX = 0.82F;           // how strongly the bent copy lies over the picture (the rest is the normal picture: the ghost)
-    private static final float MASK_COLUMNS = 0.025F;      // wavy columns, in screen widths
+    // size of the rectangle on the SCREEN: always the same (the "default size"), it does not shrink when he is far or near.
+    // (a share of the width / height of the screen; the middle of it follows Slenderman)
+    private static final float MASK_SCREEN_W = 0.70F;
+    private static final float MASK_SCREEN_H = 0.92F;
+    private static final float MASK_MID_UP = 0.30F;        // blocks: the middle of the rectangle is a little above the middle of his body
+    private static final float MASK_FRONT = 1.5F;          // blocks in front of him: only used for "is it hidden by blocks"
+    // how the effect grows when he comes closer: far = mostly the bending of the picture, near = also the flashes of brightness and contrast
+    private static final float RAMP_FAR = 30.0F;           // blocks: from here the brightness / contrast / white blocks start to grow
+    private static final float RAMP_NEAR = 5.0F;           // blocks: from here they are at full strength
+    private static final float FAR_WARP = 0.55F;           // the bending far away (share of the full bending)
+    private static final float FAR_MIX = 0.60F;            // how strongly the bent copy lies over the picture far away
+    /** true = drawn at the very end of the interface (the hand and everything on the screen bends, the camera frame too); false = before the interface. */
+    private static final boolean MASK_AT_END = false;
+    private static final float MASK_MIX = 0.82F;           // how strongly the bent copy lies over the picture when he is near (the rest is the normal picture: the ghost)
+    private static final float MASK_COLUMNS = 0.045F;      // wavy columns, in screen widths
     private static final float MASK_SLABS = 0.060F;        // pushed blocks
     private static final float MASK_BEND = 0.030F;         // slow bend
     private static final float MASK_SOFT = 0.04F;          // soft edge of the rectangle (0 = hard)
@@ -254,8 +263,18 @@ public final class OriginalHeatDistortion {
         lastFov = e.getFOV();
     }
 
-    @SubscribeEvent
+    // LOWEST: the very last of the "before the interface" listeners, so whatever other mods draw there (the hand with the flashlight) is under the effect
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onGuiPre(RenderGuiEvent.Pre e) {
+        if (!MASK_AT_END) maskFrame(e.getWindow(), e.getPoseStack(), e.getPartialTick());
+    }
+
+    @SubscribeEvent
+    public static void onGuiPost(RenderGuiEvent.Post e) {
+        if (MASK_AT_END) maskFrame(e.getWindow(), e.getPoseStack(), e.getPartialTick());
+    }
+
+    private static void maskFrame(com.mojang.blaze3d.platform.Window window, com.mojang.blaze3d.vertex.PoseStack poseStack, float partialTick) {
         if (maskShader == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
@@ -264,7 +283,7 @@ public final class OriginalHeatDistortion {
         if (target == null) return;
         if (!MASK_DEBUG && !flickerOn()) return;
         try {
-            drawMask(mc, e, target);
+            drawMask(mc, window, poseStack, partialTick, target);
         } catch (Throwable t) {
             if (System.currentTimeMillis() - lastLog > 5000L) {
                 lastLog = System.currentTimeMillis();
@@ -273,70 +292,51 @@ public final class OriginalHeatDistortion {
         }
     }
 
-    /** corner of the rectangle: place in the view space (x right, y up, z forward) and place on the rectangle (u, v). */
-    private static final class Corner {
-        float x, y, z, u, v;
-        Corner(float x, float y, float z, float u, float v) { this.x = x; this.y = y; this.z = z; this.u = u; this.v = v; }
-    }
-
-    private static void drawMask(Minecraft mc, RenderGuiEvent.Pre e, SlendermanEntity target) {
+    private static void drawMask(Minecraft mc, com.mojang.blaze3d.platform.Window window, com.mojang.blaze3d.vertex.PoseStack poseStack, float partialTick, SlendermanEntity target) {
         Camera cam = mc.gameRenderer.getMainCamera();
         Vec3 eye = cam.getPosition();
-        Vec3 pos = target.getPosition(e.getPartialTick());
+        Vec3 pos = target.getPosition(partialTick);
 
-        // the rectangle: stands in front of him (towards the player), turned to the player
+        // is he (or the place in front of him) seen, not hidden by blocks? look at three heights
         double dx = eye.x - pos.x, dz = eye.z - pos.z;
         double len = Math.sqrt(dx * dx + dz * dz);
         if (len < 0.05D) return;
-        dx /= len;
-        dz /= len;
         double front = Math.min(MASK_FRONT, len * 0.45D);
-        double cxw = pos.x + dx * front, czw = pos.z + dz * front;
-        double px = dz, pz = -dx;                               // along the rectangle (horizontal, across the view)
-        double yTop = pos.y + target.getBbHeight() + MASK_ABOVE, yBot = pos.y - MASK_BELOW;
-        double hw = MASK_WIDTH * 0.5D;
-
-        // is any part of it seen (not hidden by blocks)? look at the middle at three heights
+        double cxw = pos.x + dx / len * front, czw = pos.z + dz / len * front;
         boolean seen = false;
         for (int i = 0; i < 3 && !seen; i++) {
-            double yy = Mth.lerp(0.2D + 0.3D * i, yBot, yTop);
+            double yy = pos.y + target.getBbHeight() * (0.25D + 0.3D * i);
             Vec3 pt = new Vec3(cxw, yy, czw);
             ClipContext cc = new ClipContext(eye, pt, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player);
             if (mc.level.clip(cc).getType() == HitResult.Type.MISS) seen = true;
         }
         if (!seen) return;
 
+        // where he is on the screen
         Vector3f look = cam.getLookVector(), up = cam.getUpVector(), left = cam.getLeftVector();
-        double[][] w = {
-                {cxw - px * hw, yTop, czw - pz * hw, 0, 0},
-                {cxw + px * hw, yTop, czw + pz * hw, 1, 0},
-                {cxw + px * hw, yBot, czw + pz * hw, 1, 1},
-                {cxw - px * hw, yBot, czw - pz * hw, 0, 1}};
-        java.util.ArrayList<Corner> poly = new java.util.ArrayList<>();
-        for (double[] c : w) {
-            double rx = c[0] - eye.x, ry = c[1] - eye.y, rz = c[2] - eye.z;
-            float vx = (float) -(rx * left.x() + ry * left.y() + rz * left.z());
-            float vy = (float) (rx * up.x() + ry * up.y() + rz * up.z());
-            float vz = (float) (rx * look.x() + ry * look.y() + rz * look.z());
-            poly.add(new Corner(vx, vy, vz, (float) c[3], (float) c[4]));
-        }
-        // cut off what is behind the camera
-        final float near = 0.05F;
-        java.util.ArrayList<Corner> clipped = new java.util.ArrayList<>();
-        for (int i = 0; i < poly.size(); i++) {
-            Corner a = poly.get(i), b = poly.get((i + 1) % poly.size());
-            boolean ain = a.z >= near, bin = b.z >= near;
-            if (ain) clipped.add(a);
-            if (ain != bin) {
-                float k = (near - a.z) / (b.z - a.z);
-                clipped.add(new Corner(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, near, a.u + (b.u - a.u) * k, a.v + (b.v - a.v) * k));
-            }
-        }
-        if (clipped.size() < 3) return;
+        double rx = pos.x - eye.x, ry = pos.y + target.getBbHeight() * 0.5D + MASK_MID_UP - eye.y, rz = pos.z - eye.z;
+        float vx = (float) -(rx * left.x() + ry * left.y() + rz * left.z());
+        float vy = (float) (rx * up.x() + ry * up.y() + rz * up.z());
+        float vz = (float) (rx * look.x() + ry * look.y() + rz * look.z());
+        if (vz < 0.3F) return;                                     // he is behind us
 
-        int guiW = e.getWindow().getGuiScaledWidth(), guiH = e.getWindow().getGuiScaledHeight();
+        int guiW = window.getGuiScaledWidth(), guiH = window.getGuiScaledHeight();
         float tanHalf = (float) Math.tan(Math.toRadians(lastFov) * 0.5D);
         float aspect = (float) guiW / (float) guiH;
+        float scrX = (vx / (vz * tanHalf * aspect) * 0.5F + 0.5F) * guiW;
+        float scrY = (0.5F - vy / (vz * tanHalf) * 0.5F) * guiH;
+        float hw = MASK_SCREEN_W * guiW * 0.5F, hh = MASK_SCREEN_H * guiH * 0.5F;
+        if (scrX + hw < 0 || scrX - hw > guiW || scrY + hh < 0 || scrY - hh > guiH) return;   // out of the picture
+
+        // how close he is: 0 = far, 1 = near
+        float dist = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
+        float k = Mth.clamp((RAMP_FAR - dist) / (RAMP_FAR - RAMP_NEAR), 0F, 1F);
+        k = k * k * (3F - 2F * k);
+        float warp = Mth.lerp(k, FAR_WARP, 1.0F);
+        float mix = Mth.lerp(k, FAR_MIX, MASK_MIX);
+        float gainK = k * k;                                       // the brightness comes late, close to him
+        float bright = 1.0F + (MASK_BRIGHT_R - 1.0F) * gainK, brightG = 1.0F + (MASK_BRIGHT_G - 1.0F) * gainK, brightB = 1.0F + (MASK_BRIGHT_B - 1.0F) * gainK;
+        float contrast = 1.0F + (MASK_CONTRAST - 1.0F) * gainK;
 
         RenderTarget main = mc.getMainRenderTarget();
         int tw = main.width, th = main.height;
@@ -359,7 +359,7 @@ public final class OriginalHeatDistortion {
         float seed = ((hh >>> 8) & 0xFFFL) / 4096.0F * 8.0F;          // every flash looks different
         float time = (System.nanoTime() / 1_000_000L % 3_600_000L) / 1000.0F;
 
-        Matrix4f m = e.getPoseStack().last().pose();
+        Matrix4f m = poseStack.last().pose();
         try {
             RenderSystem.enableBlend();
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
@@ -371,17 +371,20 @@ public final class OriginalHeatDistortion {
             RenderSystem.setShaderTexture(0, grab.getColorTextureId());
             RenderSystem.setShaderTexture(1, NOISE_TEX);
             maskShader.safeGetUniform("ScreenSize").set((float) tw, (float) th);
-            maskShader.safeGetUniform("Params").set(time, seed, MASK_DEBUG ? 1.0F : 0.0F, MASK_MIX);
-            maskShader.safeGetUniform("Gain").set(MASK_BRIGHT_R, MASK_BRIGHT_G, MASK_BRIGHT_B, MASK_CONTRAST);
-            maskShader.safeGetUniform("Warp").set(MASK_COLUMNS, MASK_SLABS, MASK_BEND, MASK_SOFT);
+            maskShader.safeGetUniform("Params").set(time, seed, MASK_DEBUG ? 1.0F : 0.0F, mix);
+            maskShader.safeGetUniform("Gain").set(bright, brightG, brightB, contrast);
+            maskShader.safeGetUniform("Ramp").set(gainK, k, 0.0F, 0.0F);
+            maskShader.safeGetUniform("Warp").set(MASK_COLUMNS * warp, MASK_SLABS * warp, MASK_BEND * warp, MASK_SOFT);
 
             BufferBuilder b = Tesselator.getInstance().getBuilder();
             b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR_TEX);
-            for (int i = 1; i < clipped.size() - 1; i++) {
-                maskVert(b, m, clipped.get(0), tanHalf, aspect, guiW, guiH);
-                maskVert(b, m, clipped.get(i), tanHalf, aspect, guiW, guiH);
-                maskVert(b, m, clipped.get(i + 1), tanHalf, aspect, guiW, guiH);
-            }
+            float x0 = scrX - hw, x1 = scrX + hw, y0 = scrY - hh, y1 = scrY + hh;
+            b.vertex(m, x0, y0, 0F).color(1F, 1F, 1F, 1F).uv(0F, 0F).endVertex();
+            b.vertex(m, x1, y0, 0F).color(1F, 1F, 1F, 1F).uv(1F, 0F).endVertex();
+            b.vertex(m, x1, y1, 0F).color(1F, 1F, 1F, 1F).uv(1F, 1F).endVertex();
+            b.vertex(m, x0, y0, 0F).color(1F, 1F, 1F, 1F).uv(0F, 0F).endVertex();
+            b.vertex(m, x1, y1, 0F).color(1F, 1F, 1F, 1F).uv(1F, 1F).endVertex();
+            b.vertex(m, x0, y1, 0F).color(1F, 1F, 1F, 1F).uv(0F, 1F).endVertex();
             BufferUploader.drawWithShader(b.end());
         } finally {
             main.bindWrite(false);
@@ -391,13 +394,5 @@ public final class OriginalHeatDistortion {
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
         }
-    }
-
-    private static void maskVert(BufferBuilder b, Matrix4f m, Corner c, float tanHalf, float aspect, int guiW, float guiH) {
-        float ndcX = c.x / (c.z * tanHalf * aspect);
-        float ndcY = c.y / (c.z * tanHalf);
-        float gx = (ndcX * 0.5F + 0.5F) * guiW;
-        float gy = (0.5F - ndcY * 0.5F) * guiH;
-        b.vertex(m, gx, gy, 0.0F).color(1.0F, 1.0F, 1.0F, 1.0F).uv(c.u, c.v).endVertex();
     }
 }
