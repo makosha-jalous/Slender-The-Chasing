@@ -850,6 +850,8 @@ public class SlendermanEntity extends PathfinderMob {
         if (--this.reachTimer > 0) return;
         this.reachTimer = 20;
         boolean high = player.getY() - this.getY() >= HIGH_DY;
+        // NEW: under a roof the height does not matter (stairs, floors): only "no walkable path" stops him from walking
+        if (INDOOR_HOPS && high && this.indoorsNow(player)) high = false;
         boolean blocked = false;
         if (!high && dist <= 40.0D) {
             Path path = this.getNavigation().createPath(player, 0);
@@ -925,6 +927,8 @@ public class SlendermanEntity extends PathfinderMob {
             this.stuckPos = now;
         }
         // the original has no "catching up" hops: the teleport timers bring him back; only being stuck is helped
+        // a walkable path exists here (no path = indoorHop), so a hop is only the safety net for a really stuck walker
+        boolean inside = INDOOR_HOPS && this.indoorCached;
         if (this.stuckSeconds < 3) {
             this.lagTicks = 0;
             return;
@@ -934,8 +938,70 @@ public class SlendermanEntity extends PathfinderMob {
         this.stuckSeconds = 0;
         if (!autoTeleport) return;
         this.suppressTeleportCue = true;
-        this.creepCloser(player, REPOSITION_STEP, wantMax + 3.0D);
+        if (inside) {
+            if (!this.creepCloserTight(player, INDOOR_HOP_STEP, INDOOR_HOP_KEEP)) this.creepCloser(player, REPOSITION_STEP, wantMax + 3.0D);
+        } else {
+            this.creepCloser(player, REPOSITION_STEP, wantMax + 3.0D);
+        }
         this.suppressTeleportCue = false;
+    }
+
+    // ---- hops indoors (NEW): the outdoor logic (walk, and when he cannot, step closer) now also works under a roof ----
+    /** false = back to the old behaviour (he stands still when there is no path indoors). */
+    private static final boolean INDOOR_HOPS = true;
+    /** ticks between two silent hops while there is no way to walk (2.5 s), the hop length (blocks) and how close a hop may end (the eighth of the start distance, as the indoor teleports). */
+    private static final int INDOOR_HOP_TICKS = 50;
+    private static final double INDOOR_HOP_STEP = 4.0D;
+    private static final double INDOOR_HOP_KEEP = START_MIN / NEAR_DIVISOR;
+    /** a walker who does not move indoors is helped after this many seconds. */
+    private static final int INDOOR_STUCK_SECONDS = 1;
+    private int hopTicks = 0;
+
+    /** no way to walk: every 2.5 s one silent hop closer, only while the player does not see him. */
+    private void indoorHop(Player player, double dist) {
+        if (dist <= INDOOR_HOP_KEEP + 0.5D) { this.hopTicks = 0; return; }
+        if (++this.hopTicks < INDOOR_HOP_TICKS) return;
+        this.hopTicks = 0;
+        this.suppressTeleportCue = true;
+        this.creepCloserTight(player, INDOOR_HOP_STEP, INDOOR_HOP_KEEP);
+        this.suppressTeleportCue = false;
+    }
+
+    /**
+     * Like creepCloser, but for rooms: tries wider turns around the straight line and lower ceilings (4 -> 3 -> 2 blocks),
+     * stays on the floor of the player, wants a roof above the spot and never appears where the player can see him.
+     */
+    private boolean creepCloserTight(Player player, double maxStep, double keep) {
+        double dx = player.getX() - this.getX();
+        double dz = player.getZ() - this.getZ();
+        double len = Math.sqrt(dx * dx + dz * dz);
+        if (len < 1.0E-3D || len - keep < 0.5D) return true;
+        dx /= len;
+        dz /= len;
+        double[] turns = {0.0D, 0.35D, -0.35D, 0.7D, -0.7D, 1.05D, -1.05D, 1.4D, -1.4D};
+        double[] steps = {maxStep, maxStep * 0.6D, maxStep * 0.35D};
+        double[] needs = {4.0D, 3.0D, 2.0D};
+        for (double need : needs) {
+            for (double st : steps) {
+                double step = Math.min(st, len - keep);
+                if (step < 0.5D) continue;
+                for (double turn : turns) {
+                    double cos = Math.cos(turn), sin = Math.sin(turn);
+                    double x = this.getX() + (dx * cos - dz * sin) * step;
+                    double z = this.getZ() + (dx * sin + dz * cos) * step;
+                    if (this.tooCloseToPlayer(player, x, z)) continue;
+                    double y = this.findGround(x, z, Math.max(this.getY(), player.getY() - 1.0D), need, 1);
+                    if (Double.isNaN(y)) y = this.findGround(x, z, this.getY(), need, 1);
+                    if (Double.isNaN(y)) continue;
+                    if (!this.hasRoof(x, y + 1.0D, z)) continue;
+                    if (this.isSpotSeen(player, x, y, z)) continue;
+                    float yaw = (float) (Mth.atan2(player.getZ() - z, player.getX() - x) * 57.29577951308232D) - 90.0F;
+                    this.relocate(x, y, z, yaw);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void standStill() {
@@ -1351,6 +1417,13 @@ public class SlendermanEntity extends PathfinderMob {
      */
     private boolean originalWalk(Player player, double dist) {
         int st = Mth.clamp(this.stage, 1, SlenderPages.TOTAL);
+        if (INDOOR_HOPS && st > 1 && this.ported && this.hiding && dist > CONTACT_DIST && this.indoorsNow(player)) {
+            // inside a structure with no walkable way (narrow door, closed room): he does not stand, he hops closer
+            this.indoorHop(player, dist);
+            this.getNavigation().stop();
+            return false;
+        }
+        this.hopTicks = 0;
         if (!this.ported || st <= 1 || this.hiding || dist <= CONTACT_DIST) {
             this.getNavigation().stop();
             return false;
