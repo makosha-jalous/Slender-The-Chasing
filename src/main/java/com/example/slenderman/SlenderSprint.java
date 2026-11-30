@@ -101,11 +101,11 @@ public final class SlenderSprint {
     }
 
     @SubscribeEvent
-    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) { if (e.getEntity() instanceof Player p) clear(p); }
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) { clear(e.getEntity()); }
 
     @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent e) { if (e.getEntity() instanceof Player p) clear(p); }
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent e) { clear(e.getEntity()); }
 
     @SubscribeEvent
-    public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent e) { if (e.getEntity() instanceof Player p) clear(p); }
+    public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent e) { clear(e.getEntity()); }
 }
