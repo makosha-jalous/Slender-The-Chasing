@@ -1146,11 +1146,15 @@ public class SlendermanEntity extends PathfinderMob {
      * the player turns to him. The animation is tied to the sound: when a sound plays it may come with the reach
      * (40 %) or the slow bow (30 %), but only if the animation cooldown (40-60 s) is over; otherwise sound only.
      */
+    /** the player of the screamer that is being played (only set for the moment of the call). */
+    private Player scareTarget;
+
     private void scare(boolean turned, int unseenBefore) {
         if (this.scareCooldown > 0 || this.vanished) return;
         this.scareCooldown = (int) ((SCARE_COOLDOWN_MIN + this.random.nextInt(SCARE_COOLDOWN_RANDOM + 1)) * SCARE_SCALE[this.stage]);
         int idx = this.random.nextInt(SlendermanMod.SCREAMS.size());
         this.sendCue(1 + idx);
+        if (this.scareTarget != null) SlenderSprint.arm(this.scareTarget);      // NEW: the next run of this player is a sprint
 
         // EVERY screamer comes with an animation: the old chances (REACH_BY / BOW_BY) now only decide WHICH one (the reach or the bow)
         if (this.action != ACTION_NONE) return;
@@ -1470,7 +1474,9 @@ public class SlendermanEntity extends PathfinderMob {
             this.lastSightTick = this.tickCount;
             this.scareCooldown = 0;                 // the shared cooldown of the original replaces the old one
             this.forcedAnim = dist <= SCARE_REACH_DIST ? ACTION_LUNGE : ACTION_PEEK;   // the animation fits the distance
+            this.scareTarget = player;
             this.scare(true, this.unseenTicks);
+            this.scareTarget = null;
             this.forcedAnim = 0;
         } else if (fresh && dist < SIGHT_MIDDLE && (cooldownOver || this.lastSawRange > 1)) {
             this.lastSawRange = 1;
@@ -1678,6 +1684,7 @@ public class SlendermanEntity extends PathfinderMob {
         if (this.deathPhase != 0 || !player.isAlive()) return false;
         if (SlenderModes.isGod(player)) return false;     // God Mode: no death scene at all
         this.deathVictim = player.getUUID();
+        SlenderSprint.clear(player);                       // NEW: no sprint in the death scene
         this.deathSkipBlack = false;                       // the black screen is never skipped any more
         this.blackTicks = DEATH_BLACK_MIN_TICKS + this.random.nextInt(DEATH_BLACK_MAX_TICKS - DEATH_BLACK_MIN_TICKS + 1);
         this.deathPhase = turn ? 1 : 2;
