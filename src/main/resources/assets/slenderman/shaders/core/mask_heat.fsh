@@ -1,5 +1,8 @@
 #version 150
 
+// S_WAVE: the bend of the columns is an S-shaped wave (like the original). Remove this line to get the old thin vertical stripes back.
+#define S_WAVE
+
 // Distortion of the original, as seen on the screenshots of the game:
 //  1. the picture is bent: wavy columns (trees), big blocks (slabs) that are pushed aside with hard edges, a slow bend of the whole picture
 //  2. the bent picture lies over the normal one (a ghost: the sign "PARK" twice)
@@ -35,10 +38,18 @@ void main() {
     vec2 n2 = texture(Sampler1, localUv * vec2(3.0, 2.0) - vec2(t, t * 0.05)).rg;
     vec2 bend = (n1 + n2 - 1.0) * Warp.z;
 
-    // 1b. wavy columns: the sideways push depends mostly on x, so the trunks bend and the picture streaks up and down
+    // 1b. S-shaped bend (NEW): the sideways push is a smooth wave of the HEIGHT (one S over the picture), so a vertical line (a trunk, a
+    //     door frame) becomes a letter S. It changes slowly with x and with time, and is stronger in some places than in others.
+#ifdef S_WAVE
+    float amp = 0.45 + 0.9 * texture(Sampler1, vec2(localUv.x * 1.5 + seed * 1.7, t * 0.15)).r;
+    float ph1 = 6.2831853 * (localUv.y * 1.05 + localUv.x * 0.30) + t * 1.1 + seed * 6.0;
+    float ph2 = 6.2831853 * (localUv.y * 2.10 - localUv.x * 0.20) - t * 0.8 + seed * 2.0;
+    vec2 columns = vec2((sin(ph1) + 0.35 * sin(ph2)) * amp * Warp.x * 0.75, 0.10 * sin(ph1 * 0.5 + 1.0) * Warp.x);
+#else
     float wave = texture(Sampler1, vec2(localUv.x * 11.0 + seed * 3.1, localUv.y * 0.6 + t * 1.3)).r - 0.5;
     float wave2 = texture(Sampler1, vec2(localUv.x * 17.0 - seed, localUv.y * 0.3 - t * 0.9)).g - 0.5;
     vec2 columns = vec2((wave + 0.5 * wave2) * Warp.x, 0.35 * wave2 * Warp.x);
+#endif
 
     // 1c. slabs: tall strips of the picture are pushed (up/down more than sideways). The edges are soft: no hard squares ("pixels")
     vec2 sc = vec2(localUv.x * 13.0, localUv.y * 2.4);
