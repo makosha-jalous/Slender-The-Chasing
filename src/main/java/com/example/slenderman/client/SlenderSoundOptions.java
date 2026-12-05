@@ -17,8 +17,10 @@ import java.nio.file.Path;
 
 /**
  * Two switches for the sounds of the mod, only on THIS computer (client commands, they need no operator rights):
- *   /slendersound footsteps on|off   - the steps of the player (the clothing + step pair) and the steps on the leaves around him
+ *   /slendersound footsteps on|off   - the steps of the player (the clothing + step pair)
  *   /slendersound wind on|off        - the wind
+ *   /slendersound leaves on|off      - the leaves / bushes (steps in the leaves around, the bush sound)
+ *   /slendersound hum on|off         - the low hum (bass) inside buildings and caves
  *   /slendersound                    - shows what is on now
  * Both are ON by default; the choice is remembered in config/slenderman_sounds.txt (lines footsteps=true / wind=false).
  */
@@ -26,6 +28,8 @@ import java.nio.file.Path;
 public class SlenderSoundOptions {
     private static boolean footsteps = true;
     private static boolean wind = true;
+    private static boolean leaves = true;
+    private static boolean hum = true;
     private static boolean loaded = false;
 
     private static Path file() {
@@ -43,6 +47,8 @@ public class SlenderSoundOptions {
                 boolean v = !kv[1].trim().equalsIgnoreCase("false");
                 if (kv[0].trim().equalsIgnoreCase("footsteps")) footsteps = v;
                 else if (kv[0].trim().equalsIgnoreCase("wind")) wind = v;
+                else if (kv[0].trim().equalsIgnoreCase("leaves")) leaves = v;
+                else if (kv[0].trim().equalsIgnoreCase("hum")) hum = v;
             }
         } catch (Exception ignored) {
         }
@@ -50,7 +56,7 @@ public class SlenderSoundOptions {
 
     private static void save() {
         try {
-            Files.writeString(file(), "footsteps=" + footsteps + "\nwind=" + wind + "\n", StandardCharsets.UTF_8);
+            Files.writeString(file(), "footsteps=" + footsteps + "\nwind=" + wind + "\nleaves=" + leaves + "\nhum=" + hum + "\n", StandardCharsets.UTF_8);
         } catch (Exception ignored) {
         }
     }
@@ -65,12 +71,38 @@ public class SlenderSoundOptions {
         return wind;
     }
 
+    public static boolean leavesOn() {
+        if (!loaded) load();
+        return leaves;
+    }
+
+    public static boolean humOn() {
+        if (!loaded) load();
+        return hum;
+    }
+
+    private static int setLeaves(CommandSourceStack src, boolean on) {
+        if (!loaded) load();
+        leaves = on;
+        save();
+        src.sendSuccess(Component.literal("Slenderman: leaves " + word(on)), false);
+        return 1;
+    }
+
+    private static int setHum(CommandSourceStack src, boolean on) {
+        if (!loaded) load();
+        hum = on;
+        save();
+        src.sendSuccess(Component.literal("Slenderman: hum " + word(on)), false);
+        return 1;
+    }
+
     private static String word(boolean on) {
         return on ? "ON" : "OFF";
     }
 
     private static int show(CommandSourceStack src) {
-        src.sendSuccess(Component.literal("Slenderman sounds: footsteps " + word(footstepsOn()) + ", wind " + word(windOn())), false);
+        src.sendSuccess(Component.literal("Slenderman sounds: footsteps " + word(footstepsOn()) + ", wind " + word(windOn()) + ", leaves " + word(leavesOn()) + ", hum " + word(humOn())), false);
         return 1;
     }
 
@@ -101,7 +133,15 @@ public class SlenderSoundOptions {
                 .then(Commands.literal("wind")
                         .executes(c -> show(c.getSource()))
                         .then(Commands.literal("on").executes(c -> setWind(c.getSource(), true)))
-                        .then(Commands.literal("off").executes(c -> setWind(c.getSource(), false))));
+                        .then(Commands.literal("off").executes(c -> setWind(c.getSource(), false))))
+                .then(Commands.literal("leaves")
+                        .executes(c -> show(c.getSource()))
+                        .then(Commands.literal("on").executes(c -> setLeaves(c.getSource(), true)))
+                        .then(Commands.literal("off").executes(c -> setLeaves(c.getSource(), false))))
+                .then(Commands.literal("hum")
+                        .executes(c -> show(c.getSource()))
+                        .then(Commands.literal("on").executes(c -> setHum(c.getSource(), true)))
+                        .then(Commands.literal("off").executes(c -> setHum(c.getSource(), false))));
         event.getDispatcher().register(root);
     }
 }

@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * Slenderman starts the watch mode HIMSELF, at any time of the day:
- *  - every 15-20 minutes the game rolls a die (CHANCE); on "yes" he goes to watch mode (the same as /slender watch, but a separate
+ *  - every 5-10 minutes the game rolls a die (CHANCE); on "yes" he goes to watch mode (the same as /slender watch, but a separate
  *    timer: /slender watch off ends it too) and watches for 15-20 minutes, then he is passive again (parked far away, no scream);
  *  - 1-2 minutes after the watch began the text "Someone is chasing you." comes up where "N of 8 Pages Collected" shows. It comes
  *    ONCE per join of the world: it can come again only after the player leaves the world and joins it again;
@@ -27,8 +27,8 @@ public final class SlenderAutoWatch {
     public static final boolean ENABLED = true;
     /** the chance of "yes" at every roll (0.5 = a coin). */
     public static final double CHANCE = 0.5D;
-    /** the time between two rolls: 15 minutes + up to 5 more (ticks). */
-    private static final int ROLL_MIN_TICKS = 20 * 60 * 15;
+    /** the time between two rolls: 5 minutes + up to 5 more (ticks). */
+    private static final int ROLL_MIN_TICKS = 20 * 60 * 5;
     private static final int ROLL_RANDOM_TICKS = 20 * 60 * 5;
     /** how long the automatic watch lasts: 15-20 minutes. */
     private static final int WATCH_MIN_TICKS = 20 * 60 * 15;

@@ -384,7 +384,7 @@ public class SlendermanEntity extends PathfinderMob {
     private boolean testSpawn = false;
 
     @Override
-    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.server.level.ServerLevelAccessor level,
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
             net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType type,
             net.minecraft.world.entity.SpawnGroupData data,
             net.minecraft.nbt.CompoundTag tag) {

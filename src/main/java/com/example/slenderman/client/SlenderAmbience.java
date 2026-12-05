@@ -227,7 +227,7 @@ public final class SlenderAmbience {
         if (WIND_ONLY_WITH_SLENDER && !slender) windGoal = 0.0F;
         if (!SlenderSoundOptions.windOn()) windGoal = 0.0F;        // /slendersound wind off
         if (dying) windGoal = 0.0F;
-        float bassGoal = ((slender || retryOpen) && zone >= 1) ? 1.0F : 0.0F;
+        float bassGoal = ((slender || retryOpen) && zone >= 1 && SlenderSoundOptions.humOn()) ? 1.0F : 0.0F;   // /slendersound hum off
         WIND.to(windGoal, WIND_FADE_DOWN, WIND_FADE_UP);
         BASS.to(bassGoal, BASS_FADE_OUT, BASS_FADE_IN);
         WIND.tick();
@@ -238,7 +238,7 @@ public final class SlenderAmbience {
         bassSound = manageLoop(sm, bassSound, BASS, "bass", BASS_VOLUME);
 
         // ---- footsteps (leaves) and the bush sound: each has its own timer; nothing is played indoors / in caves
-        boolean leavesOk = (!LEAVES_OUTSIDE_ONLY || zone == 0) && SlenderSoundOptions.footstepsOn();   // /slendersound footsteps off: no steps on the leaves either
+        boolean leavesOk = (!LEAVES_OUTSIDE_ONLY || zone == 0) && SlenderSoundOptions.leavesOn();   // /slendersound leaves off
         if (slender) {
             if (footWait < 0) footWait = FOOT_MIN_TICKS + RNG.nextInt(FOOT_RANDOM_TICKS + 1);
             else if (--footWait == 0) {
