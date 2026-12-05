@@ -68,6 +68,12 @@ import net.minecraftforge.fml.common.Mod;
 public final class DeathSequenceClient {
     private static SlendermanEntity killer;
     private static int phase = 0;
+    /** true from the first tick of a death scene of Slenderman until the player is alive again: only THEN the Retry menu replaces the death screen. */
+    private static boolean slenderKill = false;
+
+    public static boolean diedToSlender() {
+        return slenderKill;
+    }
     private static int ticks = 0;
     private static float startYaw, startPitch;
     private static boolean gainChanged = false;
@@ -181,6 +187,8 @@ public final class DeathSequenceClient {
                 }
             }
         }
+        if (current != 0) slenderKill = true;
+        else if (mc.player != null && mc.player.isAlive()) slenderKill = false;     // a new life: the next death starts clean
         int old = phase;
         if (current != phase) {
             phase = current;
@@ -578,6 +586,7 @@ public final class DeathSequenceClient {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
         phase = 0;
+        slenderKill = false;
         killer = null;
         stopLoops();
         restoreGain();

@@ -373,6 +373,78 @@ public class SlendermanEntity extends PathfinderMob {
         this.moveControl = new SlenderMoveControl(this);
     }
 
+    // ------------------------------------------------------------------ passive mode (no pages, not watching)
+    /**
+     * PASSIVE: the player has no pages and is not in watch mode (/slender watch off, the automatic watch is over, a new life):
+     * he does NOT chase and does NOT scream. He stays in the world, parked far away and invisible, until a page is taken
+     * (or a watch starts). A Slenderman made by a spawn egg / the summon command is a test one and ignores this.
+     */
+    public static final boolean PASSIVE_WITHOUT_PAGES = true;
+    private boolean passive = false;
+    private boolean testSpawn = false;
+
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.server.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType type,
+            net.minecraft.world.entity.SpawnGroupData data,
+            net.minecraft.nbt.CompoundTag tag) {
+        if (type == net.minecraft.world.entity.MobSpawnType.SPAWN_EGG || type == net.minecraft.world.entity.MobSpawnType.COMMAND) {
+            this.testSpawn = true;
+        }
+        return super.finalizeSpawn(level, difficulty, type, data, tag);
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("SlenderTestSpawn", this.testSpawn);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.testSpawn = tag.getBoolean("SlenderTestSpawn");
+    }
+
+    /** one tick of the passive mode: calm, far away, invisible, no sounds, no teleport cue. */
+    private void runPassive(Player player) {
+        this.calmSanity(player);
+        this.aggression = 0.0F;
+        this.entityData.set(DATA_AGGRESSION, -1.0F);       // the same signal as the watcher: the client mods stay quiet
+        this.tentGoal = false;
+        this.updateTentacles(false);
+        if (this.action != ACTION_NONE) this.endAction();
+        this.standStill();
+        if (!this.passive) {
+            this.passive = true;
+            this.vanished = true;
+            this.vanishTicks = Integer.MAX_VALUE / 2;
+            this.watchPlaced = false;
+            this.parkFarAway(player);
+            this.setInvisible(true);
+        } else if (this.distanceTo(player) > PARK_MIN + 70.0D) {
+            this.parkFarAway(player);                        // the player went far away: he stays about as far as before
+        }
+    }
+
+    /** a watch starts: he is not parked any more and is placed as a watcher. */
+    private void wakeForWatch() {
+        if (!this.passive) return;
+        this.passive = false;
+        this.vanished = false;
+        this.vanishTicks = 0;
+        this.setInvisible(false);
+        this.watchPlaced = false;
+        this.watchWait = 0;
+    }
+
+    /** a page was taken: he comes back (appears after a second). */
+    private void wakeForPage() {
+        if (!this.passive) return;
+        this.passive = false;
+        this.vanishTicks = 20;
+    }
+
     /** true while he walks up to the player (originalWalk): the body keeps facing the player and he moves SIDEWAYS along the path (never turned along the zigzags). */
     private boolean strafeWalking;
     /** the walking animation, 0..1: grows and dies away in 300 ms (6 ticks); the model reads it. */
@@ -646,9 +718,16 @@ public class SlendermanEntity extends PathfinderMob {
 
         // watcher mode: he only watches from far away, nothing else
         if (SlenderModes.isWatch(player)) {
+            this.wakeForWatch();
             this.runWatcher(player, seen, dist);
             return;
         }
+        // no pages and no watch: passive (no chase, no scream) until a page is taken
+        if (PASSIVE_WITHOUT_PAGES && !this.testSpawn && SlenderPages.get(player) <= 0) {
+            this.runPassive(player);
+            return;
+        }
+        this.wakeForPage();
         this.watchPlaced = false;
         final boolean god = SlenderModes.isGod(player);
 
@@ -1840,6 +1919,11 @@ public class SlendermanEntity extends PathfinderMob {
         }
         victim.hurt(this.killSource(victim), SANITY_KILL_DAMAGE);   // -10000
         this.endDeath(victim);
+        // a creative player does not die, but the game ends for him exactly as for a survival player: no pages, no page music,
+        // no sanity loss, no Slenderman (the Slenderman(s) are removed below, the next page brings him back)
+        if (victim.isAlive() && victim instanceof net.minecraft.server.level.ServerPlayer sp) {
+            SlenderPages.reset(sp);
+        }
         // after the respawn there is no monster anywhere: the next trigger (a page) brings him back
         for (SlendermanEntity other : this.level.getEntitiesOfClass(SlendermanEntity.class, this.getBoundingBox().inflate(1024.0D))) {
             if (other != this) other.discard();
@@ -2116,6 +2200,7 @@ public class SlendermanEntity extends PathfinderMob {
      * Сбрасывает таймеры, чтобы Слендермен быстрее устроил засаду.
      */
     public void onPageTaken(int count) {
+        this.wakeForPage();
         this.stage = Mth.clamp(count, 1, SlenderPages.TOTAL);
         this.ambushTicks = AMBUSH_EVERY[this.stage] - 20;
         this.teleportCheckTicks = Math.min(this.teleportCheckTicks, CHECK_MIN[this.stage] + this.random.nextInt(CHECK_RAND[this.stage] + 1));

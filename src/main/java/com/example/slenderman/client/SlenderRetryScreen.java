@@ -183,7 +183,11 @@ public class SlenderRetryScreen extends DeathScreen {
         @SubscribeEvent
         public static void onOpening(ScreenEvent.Opening e) {
             if (e.getNewScreen() instanceof DeathScreen && !(e.getNewScreen() instanceof SlenderRetryScreen)) {
-                e.setNewScreen(new SlenderRetryScreen());
+                if (DeathSequenceClient.diedToSlender()) {
+                    e.setNewScreen(new SlenderRetryScreen());      // killed by Slenderman: our silent Retry menu
+                } else {
+                    PageAudio.forgetAll();                          // any other death: the normal Minecraft death screen, but the page music is over too
+                }
             }
         }
 

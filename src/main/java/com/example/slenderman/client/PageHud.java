@@ -45,9 +45,19 @@ public class PageHud {
 
     private static int ticksLeft;
     private static int shownCount;
+    /** not null = this text is shown instead of "N of 8 Pages Collected" (the hint of the automatic watch). */
+    private static String customText = null;
+    /** the hint of the automatic watch: the same place, the same font, the same size of the letters, the same 4 seconds and the same flicker. */
+    public static final String HINT_TEXT = "Someone is chasing you.";
+
+    public static void showHint() {
+        show(0);
+        customText = HINT_TEXT;
+    }
 
     /** called when the server says the player collected a page. */
     public static void show(int count) {
+        customText = null;
         shownCount = count;
         ticksLeft = SHOW_TICKS;
         try {
@@ -95,7 +105,7 @@ public class PageHud {
         if (alpha < 8) return;   // very low alpha would be drawn fully solid by the font renderer
 
         Font font = Minecraft.getInstance().font;
-        String text = shownCount + " of " + SlenderPages.TOTAL + " Pages Collected";
+        String text = customText != null ? customText : shownCount + " of " + SlenderPages.TOTAL + " Pages Collected";
         Component line = Component.literal(text).withStyle(ttfPresent ? STYLE : Style.EMPTY);
         // the size does not depend on the number: it is measured on the widest text, so the letters do not jump from 1 to 8 pages
         Component ref = Component.literal(SlenderPages.TOTAL + " of " + SlenderPages.TOTAL + " Pages Collected").withStyle(ttfPresent ? STYLE : Style.EMPTY);

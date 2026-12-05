@@ -19,5 +19,7 @@ public final class SlenderNetwork {
                 PagesCollectedMessage::encode, PagesCollectedMessage::decode, PagesCollectedMessage::handle);
         CHANNEL.registerMessage(1, SlenderFinaleMessage.class,
                 SlenderFinaleMessage::encode, SlenderFinaleMessage::decode, SlenderFinaleMessage::handle);
+        CHANNEL.registerMessage(2, SlenderHintMessage.class,
+                SlenderHintMessage::encode, SlenderHintMessage::decode, SlenderHintMessage::handle);
     }
 }

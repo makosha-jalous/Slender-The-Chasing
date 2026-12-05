@@ -26,6 +26,7 @@ public final class SlenderPages {
     /** the player picks up one more page: count it and tell the client to show "pages N of 8 collected". */
     public static void collect(ServerPlayer player) {
         int count = Math.min(TOTAL, get(player) + 1);
+        SlenderModes.clearAutoWatch(player);      // the hunt begins: the automatic watch is over
         player.getPersistentData().putInt(KEY, count);
         // the clock of the time stages (+1 stage every 5 minutes) starts with the FIRST page of this life
         if (count == 1 || !player.getPersistentData().contains(SlendermanEntity.FIRST_PAGE_KEY)) {
@@ -80,6 +81,7 @@ public final class SlenderPages {
         player.getPersistentData().remove(SlendermanEntity.FIRST_PAGE_KEY);
         SlenderSanity.reset(player);
         SlenderFinale.clear(player);
+        SlenderModes.clearAutoWatch(player);
     }
 
     public static void reset(ServerPlayer player) {
