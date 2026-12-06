@@ -55,10 +55,7 @@ public class SlenderFootsteps {
         if (mc.player == null || mc.level == null) return;
         double dx = si.getX() - mc.player.getX(), dy = si.getY() - mc.player.getY(), dz = si.getZ() - mc.player.getZ();
         if (dx * dx + dy * dy + dz * dz > 0.25) return;            // somebody else's step: not ours to replace
-        if (!SlenderSoundOptions.footstepsOn()) {                  // /slendersound footsteps off: the steps of the player are silent
-            e.setSound(null);
-            return;
-        }
+        if (!SlenderSoundOptions.footstepsOn()) return;            // /slendersound footsteps off: our pair is off, the vanilla step stays
         for (String k : KEEP_VANILLA) if (path.contains(k)) return;
 
         e.setSound(null);                                          // the vanilla step is replaced by the pair
