@@ -19,7 +19,6 @@ import java.nio.file.Path;
  * Two switches for the sounds of the mod, only on THIS computer (client commands, they need no operator rights):
  *   /slendersound footsteps on|off   - the steps of the player (the clothing + step pair)
  *   /slendersound wind on|off        - the wind
- *   /slendersound leaves on|off      - the leaves / bushes (steps in the leaves around, the bush sound)
  *   /slendersound hum on|off         - the low hum (bass) inside buildings and caves
  *   /slendersound                    - shows what is on now
  * Both are ON by default; the choice is remembered in config/slenderman_sounds.txt (lines footsteps=true / wind=false).
@@ -72,8 +71,7 @@ public class SlenderSoundOptions {
     }
 
     public static boolean leavesOn() {
-        if (!loaded) load();
-        return leaves;
+        return true;                   // no command for the leaves: they can not be switched off
     }
 
     public static boolean humOn() {
@@ -102,7 +100,7 @@ public class SlenderSoundOptions {
     }
 
     private static int show(CommandSourceStack src) {
-        src.sendSuccess(Component.literal("Slenderman sounds: footsteps " + word(footstepsOn()) + ", wind " + word(windOn()) + ", leaves " + word(leavesOn()) + ", hum " + word(humOn())), false);
+        src.sendSuccess(Component.literal("Slenderman sounds: footsteps " + word(footstepsOn()) + ", wind " + word(windOn()) + ", hum " + word(humOn())), false);
         return 1;
     }
 
@@ -134,10 +132,6 @@ public class SlenderSoundOptions {
                         .executes(c -> show(c.getSource()))
                         .then(Commands.literal("on").executes(c -> setWind(c.getSource(), true)))
                         .then(Commands.literal("off").executes(c -> setWind(c.getSource(), false))))
-                .then(Commands.literal("leaves")
-                        .executes(c -> show(c.getSource()))
-                        .then(Commands.literal("on").executes(c -> setLeaves(c.getSource(), true)))
-                        .then(Commands.literal("off").executes(c -> setLeaves(c.getSource(), false))))
                 .then(Commands.literal("hum")
                         .executes(c -> show(c.getSource()))
                         .then(Commands.literal("on").executes(c -> setHum(c.getSource(), true)))

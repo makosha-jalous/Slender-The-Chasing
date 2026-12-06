@@ -54,8 +54,7 @@ public class SlenderSkin {
     }
 
     public static boolean useMesh() {
-        if (!loaded) load();
-        return mesh;
+        return DEFAULT_MESH;           // the command /slenderskin is removed: everybody has the same model
     }
 
     private static int set(CommandSourceStack source, boolean value) {
@@ -66,13 +65,5 @@ public class SlenderSkin {
                 ? "Slenderman: the new mesh model"
                 : "Slenderman: the old model made of cubes"), false);
         return 1;
-    }
-
-    @SubscribeEvent
-    public static void commands(RegisterClientCommandsEvent event) {
-        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("slenderskin")
-                .then(Commands.literal("mesh").executes(c -> set(c.getSource(), true)))
-                .then(Commands.literal("classic").executes(c -> set(c.getSource(), false)));
-        event.getDispatcher().register(root);
     }
 }
