@@ -25,8 +25,8 @@ import java.nio.file.Path;
  */
 @Mod.EventBusSubscriber(modid = SlendermanMod.ID, value = Dist.CLIENT)
 public class SlenderSkin {
-    /** the default when there is no saved choice: the new model (this is the test version). */
-    private static final boolean DEFAULT_MESH = true;
+    /** the model of everybody: false = the cube model (the mesh model is not used). */
+    private static final boolean DEFAULT_MESH = false;
     private static boolean mesh = DEFAULT_MESH;
     private static boolean loaded = false;
 
