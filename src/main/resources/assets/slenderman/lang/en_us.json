@@ -6,5 +6,6 @@
   "item.slenderman.slender_decal_tree_a": "Drawing: trees 1",
   "item.slenderman.slender_decal_tree_b": "Drawing: trees 2",
   "entity.slenderman.slender_decal": "Drawing",
-  "message.slenderman.decal_no_room": "No room for the drawing here"
+  "message.slenderman.decal_no_room": "No room for the drawing here",
+  "itemGroup.slenderman": "Slenderman"
 }
