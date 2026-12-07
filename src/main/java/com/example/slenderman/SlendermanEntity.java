@@ -371,7 +371,7 @@ public class SlendermanEntity extends PathfinderMob {
 
     public SlendermanEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
-        this.maxUpStep = 1.5F;
+        this.setMaxUpStep(1.5F);
         this.xpReward = 0;
         this.setPersistenceRequired();
         this.moveControl = new SlenderMoveControl(this);
@@ -500,7 +500,7 @@ public class SlendermanEntity extends PathfinderMob {
             net.minecraft.core.BlockPos pos = this.mob.blockPosition();
             net.minecraft.world.level.block.state.BlockState state = this.mob.level().getBlockState(pos);
             net.minecraft.world.phys.shapes.VoxelShape shape = state.getCollisionShape(this.mob.level(), pos);
-            if (dy > (double) this.mob.maxUpStep && dx * dx + dz * dz < (double) Math.max(1.0F, this.mob.getBbWidth())
+            if (dy > (double) this.mob.maxUpStep() && dx * dx + dz * dz < (double) Math.max(1.0F, this.mob.getBbWidth())
                     || !shape.isEmpty() && this.mob.getY() < shape.max(net.minecraft.core.Direction.Axis.Y) + (double) pos.getY()
                     && !state.is(net.minecraft.tags.BlockTags.DOORS) && !state.is(net.minecraft.tags.BlockTags.FENCES)) {
                 this.mob.getJumpControl().jump();
@@ -989,7 +989,7 @@ public class SlendermanEntity extends PathfinderMob {
 
     /** is the block one step to this side (at the feet and at the head) free? */
     private boolean sideFree(double sx, double sz) {
-        net.minecraft.core.BlockPos feet = new net.minecraft.core.BlockPos(this.getX() + sx * 1.0D, this.getY() + 0.1D, this.getZ() + sz * 1.0D);
+        net.minecraft.core.BlockPos feet = net.minecraft.core.BlockPos.containing(this.getX() + sx * 1.0D, this.getY() + 0.1D, this.getZ() + sz * 1.0D);
         return this.level().getBlockState(feet).getCollisionShape(this.level(), feet).isEmpty()
                 && this.level().getBlockState(feet.above()).getCollisionShape(this.level(), feet.above()).isEmpty();
     }

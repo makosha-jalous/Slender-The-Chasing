@@ -105,7 +105,7 @@ public final class OriginalHeatDistortion {
         public static void onRegisterShaders(RegisterShadersEvent event) {
             try {
                 event.registerShader(
-                        new ShaderInstance(event.getResourceManager(), new ResourceLocation(SlendermanMod.ID, "original_heat"),
+                        new ShaderInstance(event.getResourceProvider(), new ResourceLocation(SlendermanMod.ID, "original_heat"),
                                 DefaultVertexFormat.POSITION_COLOR_TEX),
                         instance -> { shader = instance; if (DEBUG) System.out.println("[SlenderHeat] shader loaded"); });
             } catch (Throwable t) {
@@ -115,7 +115,7 @@ public final class OriginalHeatDistortion {
             }
             try {
                 event.registerShader(
-                        new ShaderInstance(event.getResourceManager(), new ResourceLocation(SlendermanMod.ID, "mask_heat"),
+                        new ShaderInstance(event.getResourceProvider(), new ResourceLocation(SlendermanMod.ID, "mask_heat"),
                                 DefaultVertexFormat.POSITION_COLOR_TEX),
                         instance -> { maskShader = instance; System.out.println("[SlenderHeat] mask shader loaded"); });
             } catch (Throwable t) {

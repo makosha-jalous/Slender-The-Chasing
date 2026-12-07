@@ -628,7 +628,7 @@ public final class DeathSequenceClient {
         if (phase == 4) return;                       // the last black screen: nothing but black
         if (phase == 3) {
             // layers, from the back: background - Slenderman - black screen - static (grain, noise, scratches) - fisheye
-            drawPortrait(ps, w, h);
+            drawPortrait(e.getGuiGraphics(), ps, w, h);
             if (coverOn) GuiCompat.fill(ps, 0, 0, w, h, 0xFF000000);      // the black screen covers the picture now and then
             // the grain of the camera at its strongest stage (20% weaker, with a flicker)
             drawNoise(ps, w, h, DEATH_NOISE * (deathOn ? GRAIN_FLASH_ON : GRAIN_FLASH_OFF) * (0.78F + 0.42F * FX_RND.nextFloat()));
@@ -654,12 +654,24 @@ public final class DeathSequenceClient {
         drawNoise(ps, w, h, Mth.clamp(alpha * 0.8F, 0F, 0.97F));
     }
 
+    /** Draws the entity from the front (1.20.1: the rotation is set by hand, the old angle arguments are gone). */
+    private static void portraitEntity(net.minecraft.client.gui.GuiGraphics gg, int x, int y, int scale) {
+        float bo = killer.yBodyRot, boo = killer.yBodyRotO, ho = killer.yHeadRot, hoo = killer.yHeadRotO, yr = killer.getYRot(), xr = killer.getXRot();
+        killer.yBodyRot = 180.0F; killer.yBodyRotO = 180.0F; killer.setYRot(180.0F); killer.setXRot(0.0F);
+        killer.yHeadRot = 180.0F; killer.yHeadRotO = 180.0F;
+        try {
+            InventoryScreen.renderEntityInInventory(gg, x, y, scale, new org.joml.Quaternionf().rotateZ((float) Math.PI), null, killer);
+        } finally {
+            killer.yBodyRot = bo; killer.yBodyRotO = boo; killer.yHeadRot = ho; killer.yHeadRotO = hoo; killer.setYRot(yr); killer.setXRot(xr);
+        }
+    }
+
     /**
      * Slenderman seen straight from the front, close: the head in the middle and the start of the shoulders, nothing
      * lower. He does not move at all. He is in the dark: only the clothes can be guessed, the face is black. Behind the
      * head a weak dirty green glow (an overlay only, no light source).
      */
-    private static void drawPortrait(PoseStack ps, int w, int h) {
+    private static void drawPortrait(net.minecraft.client.gui.GuiGraphics gg, PoseStack ps, int w, int h) {
         float cx = w * 0.5F;
         float cy = h * PORTRAIT_GLOW_Y;
         drawGlow(ps, cx, cy, h * 0.60F, h * 0.55F, 0.46F * glowFlick * GLOW_DIM, 0.40F, 0.48F, 0.20F);
@@ -671,11 +683,11 @@ public final class DeathSequenceClient {
             // colour fringes like the video: a purple copy a little to the left, a green one to the right, the dark model on top
             int d = Math.max(2, Math.round(h * 0.012F * (0.7F + 0.6F * FX_RND.nextFloat())));
             RenderSystem.setShaderColor(0.62F, 0.10F, 0.85F, 1.0F);
-            InventoryScreen.renderEntityInInventory(x - d, y, scale, 0.0F, 0.0F, killer);
+            portraitEntity(gg, x - d, y, scale);
             RenderSystem.setShaderColor(0.10F, 0.45F, 0.12F, 1.0F);
-            InventoryScreen.renderEntityInInventory(x + d, y, scale, 0.0F, 0.0F, killer);
+            portraitEntity(gg, x + d, y, scale);
             RenderSystem.setShaderColor(MODEL_DARK, MODEL_DARK, MODEL_DARK * 0.95F, 1.0F);
-            InventoryScreen.renderEntityInInventory(x, y, scale, 0.0F, 0.0F, killer);    // 0 / 0: exactly from the front
+            portraitEntity(gg, x, y, scale);    // 0 / 0: exactly from the front
         } catch (Throwable ignored) {
         } finally {
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);

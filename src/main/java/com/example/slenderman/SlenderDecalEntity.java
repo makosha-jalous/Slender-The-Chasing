@@ -104,7 +104,7 @@ public class SlenderDecalEntity extends Entity {
 
     private static Direction cross(Direction a, Direction b) {
         net.minecraft.core.Vec3i c = a.getNormal().cross(b.getNormal());
-        Direction d = Direction.fromNormal(c.getX(), c.getY(), c.getZ());
+        Direction d = Direction.fromDelta(c.getX(), c.getY(), c.getZ());
         return d == null ? Direction.EAST : d;
     }
 
@@ -251,7 +251,7 @@ public class SlenderDecalEntity extends Entity {
     }
 
     @Override
-    public Packet<?> getAddEntityPacket() {
+    public Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);
     }
 }
