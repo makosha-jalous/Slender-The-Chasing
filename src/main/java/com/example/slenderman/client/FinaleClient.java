@@ -5,7 +5,6 @@ import com.example.slenderman.SlendermanMod;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -250,7 +249,7 @@ public final class FinaleClient {
                 : 1.0D - (t - SlenderFinale.BLACK_SECONDS) / SlenderFinale.FADE_SECONDS;     // the eyes open slowly
         if (a <= 0.0D) return;
         int alpha = Mth.clamp((int) Math.round(a * 255.0D), 0, 255);
-        GuiComponent.fill(event.getPoseStack(), 0, 0, event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight(), alpha << 24);
+        GuiCompat.fill(event.getGuiGraphics().pose(), 0, 0, event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight(), alpha << 24);
     }
 
     @SubscribeEvent

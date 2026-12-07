@@ -55,7 +55,7 @@ public final class SlenderAutoWatch {
         if (!ENABLED || event.phase != TickEvent.Phase.END || !event.side.isServer()) return;
         if (!(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
         if (!player.isAlive() || player.isSpectator()) return;
-        long now = player.level.getGameTime();
+        long now = player.level().getGameTime();
         State st = STATES.computeIfAbsent(player.getUUID(), k -> new State());
         if (st.nextRoll < 0L) st.nextRoll = now + ROLL_MIN_TICKS + player.getRandom().nextInt(ROLL_RANDOM_TICKS + 1);
 

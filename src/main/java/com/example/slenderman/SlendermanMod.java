@@ -4,7 +4,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -39,7 +42,7 @@ public class SlendermanMod {
 
     public static final RegistryObject<Item> SPAWN_EGG = ITEMS.register("slenderman_spawn_egg",
             () -> new ForgeSpawnEggItem(SLENDERMAN, 0x101018, 0xD8D8DC,
-                    new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+                    new Item.Properties()));
 
     /**
      * a sheet of paper stuck to a block surface (see SlenderPageEntity). Static: its position is never updated
@@ -71,7 +74,7 @@ public class SlendermanMod {
 
     private static RegistryObject<Item> registerDecal(int variant) {
         return ITEMS.register("slender_decal_" + SlenderDecalEntity.NAMES[variant],
-                () -> new SlenderDecalItem(variant, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+                () -> new SlenderDecalItem(variant, new Item.Properties()));
     }
 
     /**
@@ -84,12 +87,12 @@ public class SlendermanMod {
 
     private static RegistryObject<Item> registerPage(int number) {
         return ITEMS.register("slender_page_" + number,
-                () -> new SlenderPageItem(number, new Item.Properties().tab(CreativeModeTab.TAB_MISC).stacksTo(16)));
+                () -> new SlenderPageItem(number, new Item.Properties().stacksTo(16)));
     }
 
     /** the looping sound that comes from Slenderman (file: assets/slenderman/sounds/roaming.ogg). */
     public static final RegistryObject<SoundEvent> ROAMING = SOUNDS.register("roaming",
-            () -> new SoundEvent(new ResourceLocation(ID, "roaming")));
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(ID, "roaming")));
 
     /**
      * the three screamer sounds (files: assets/slenderman/sounds/dramatic1a.ogg, dramatic1b.ogg, dramatic1c.ogg).
@@ -125,7 +128,7 @@ public class SlendermanMod {
             registerScream("sight4b"));
 
     private static RegistryObject<SoundEvent> registerScream(String name) {
-        return SOUNDS.register(name, () -> new SoundEvent(new ResourceLocation(ID, name)));
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(ID, name)));
     }
 
     /** the sound of taking a page: one event with three files (pagegrab, pagegrab1, pagegrab2), one is picked at random. */
@@ -141,11 +144,26 @@ public class SlendermanMod {
             registerScream("page_ambient_5_6"),
             registerScream("page_ambient_7"));
 
+    /** 1.20: the creative tab is registered by the mod (the old "Misc" tab for items does not exist any more). */
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
+    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("slenderman",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.slenderman"))
+                    .icon(() -> new ItemStack(PAGE_ITEMS.get(0).get()))
+                    .displayItems((params, output) -> {
+                        output.accept(SPAWN_EGG.get());
+                        for (RegistryObject<Item> it : PAGE_ITEMS) output.accept(it.get());
+                        for (RegistryObject<Item> it : DECAL_ITEMS) output.accept(it.get());
+                    })
+                    .build());
+
     public SlendermanMod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
         ITEMS.register(bus);
         SOUNDS.register(bus);
+        TABS.register(bus);
         bus.addListener(this::commonSetup);
     }
 

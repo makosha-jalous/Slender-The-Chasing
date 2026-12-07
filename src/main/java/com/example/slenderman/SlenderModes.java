@@ -35,10 +35,10 @@ public final class SlenderModes {
 
     public static boolean isAutoWatch(Player player) {
         long end = tag(player).getLong(AUTO_END);
-        return end > 0L && player.level.getGameTime() < end;
+        return end > 0L && player.level().getGameTime() < end;
     }
 
-    public static void startAutoWatch(Player player, long ticks) { tag(player).putLong(AUTO_END, player.level.getGameTime() + ticks); }
+    public static void startAutoWatch(Player player, long ticks) { tag(player).putLong(AUTO_END, player.level().getGameTime() + ticks); }
 
     public static void clearAutoWatch(Player player) { tag(player).remove(AUTO_END); }
 

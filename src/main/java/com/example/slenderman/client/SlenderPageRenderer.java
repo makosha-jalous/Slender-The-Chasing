@@ -5,9 +5,10 @@ import com.example.slenderman.SlenderPages;
 import com.example.slenderman.SlendermanMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Matrix3f;
-import com.mojang.math.Matrix4f;
-import com.mojang.math.Vector3f;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import com.mojang.math.Axis;
+import org.joml.Vector3f;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -48,20 +49,20 @@ public class SlenderPageRenderer extends EntityRenderer<SlenderPageEntity> {
     public void render(SlenderPageEntity entity, float entityYaw, float partialTicks, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
         // light of the air block right in front of the sheet (works on floors, walls and ceilings alike)
-        BlockPos front = new BlockPos(entity.getX(), entity.getY(), entity.getZ());
-        int light = LevelRenderer.getLightColor(entity.level, front);
+        BlockPos front = BlockPos.containing(entity.getX(), entity.getY(), entity.getZ());
+        int light = LevelRenderer.getLightColor(entity.level(), front);
 
         poseStack.pushPose();
 
         // the quad is built facing +Z (south); turn it so that it faces the side of the block it is stuck to
         Direction face = entity.getFace();
         switch (face) {
-            case UP -> poseStack.mulPose(Vector3f.XP.rotationDegrees(-90.0F));
-            case DOWN -> poseStack.mulPose(Vector3f.XP.rotationDegrees(90.0F));
-            default -> poseStack.mulPose(Vector3f.YP.rotationDegrees(-face.toYRot()));
+            case UP -> poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+            case DOWN -> poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+            default -> poseStack.mulPose(Axis.YP.rotationDegrees(-face.toYRot()));
         }
         // the small random tilt of the sheet around its own axis
-        poseStack.mulPose(Vector3f.ZP.rotationDegrees(entity.getRoll()));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(entity.getRoll()));
 
         PoseStack.Pose last = poseStack.last();
         Matrix4f pose = last.pose();

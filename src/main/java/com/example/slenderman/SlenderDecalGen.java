@@ -144,7 +144,7 @@ public class SlenderDecalGen {
     }
 
     private static int regen(ServerPlayer player, int radius) {
-        ServerLevel level = player.getLevel();
+        ServerLevel level = player.serverLevel();
         ChunkPos mid = player.chunkPosition();
         int total = 0;
         for (int dx = -radius; dx <= radius; dx++) {

@@ -113,16 +113,16 @@ public class SlenderPageEntity extends Entity {
 
     private boolean isSupported() {
         Direction face = this.getFace();
-        BlockPos support = new BlockPos(this.getX() - face.getStepX() * 0.5D,
+        BlockPos support = BlockPos.containing(this.getX() - face.getStepX() * 0.5D,
                 this.getY() - face.getStepY() * 0.5D,
                 this.getZ() - face.getStepZ() * 0.5D);
-        return !this.level.getBlockState(support).getCollisionShape(this.level, support).isEmpty();
+        return !this.level().getBlockState(support).getCollisionShape(this.level(), support).isEmpty();
     }
 
     @Override
     public void tick() {
         // once a second: if the block behind the sheet is gone, the sheet falls off and drops as an item
-        if (!this.level.isClientSide && ++this.supportCheck >= 20) {
+        if (!this.level().isClientSide && ++this.supportCheck >= 20) {
             this.supportCheck = 0;
             if (!this.isSupported()) {
                 this.spawnAtLocation(SlendermanMod.PAGE_ITEMS.get(this.getPage() - 1).get());
@@ -133,18 +133,18 @@ public class SlenderPageEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (!this.level.isClientSide && player instanceof ServerPlayer serverPlayer && !this.isRemoved()) {
+        if (!this.level().isClientSide && player instanceof ServerPlayer serverPlayer && !this.isRemoved()) {
             SlenderPages.collect(serverPlayer);
             this.discard();
         }
-        return InteractionResult.sidedSuccess(this.level.isClientSide);
+        return InteractionResult.sidedSuccess(this.level().isClientSide);
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (this.isRemoved()) return false;
         // creative mode: a left click simply takes the sheet away (no counting), handy while building the map
-        if (!this.level.isClientSide && source.getEntity() instanceof Player player && player.getAbilities().instabuild) {
+        if (!this.level().isClientSide && source.getEntity() instanceof Player player && player.getAbilities().instabuild) {
             this.discard();
             return true;
         }

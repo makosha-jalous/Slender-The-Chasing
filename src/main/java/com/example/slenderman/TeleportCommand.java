@@ -35,12 +35,12 @@ public class TeleportCommand {
         root.then(Commands.literal("auto")
                 .then(Commands.literal("on").executes(context -> {
                     SlendermanEntity.autoTeleport = true;
-                    context.getSource().sendSuccess(Component.literal("Slenderman auto teleport: on"), false);
+                    context.getSource().sendSuccess(() -> Component.literal("Slenderman auto teleport: on"), false);
                     return 1;
                 }))
                 .then(Commands.literal("off").executes(context -> {
                     SlendermanEntity.autoTeleport = false;
-                    context.getSource().sendSuccess(Component.literal("Slenderman auto teleport: off"), false);
+                    context.getSource().sendSuccess(() -> Component.literal("Slenderman auto teleport: off"), false);
                     return 1;
                 })));
 
@@ -57,7 +57,7 @@ public class TeleportCommand {
         }
         try {
             ServerPlayer player = source.getPlayerOrException();
-            List<SlendermanEntity> found = player.level.getEntitiesOfClass(SlendermanEntity.class,
+            List<SlendermanEntity> found = player.level().getEntitiesOfClass(SlendermanEntity.class,
                     player.getBoundingBox().inflate(160.0D));
             if (found.isEmpty()) {
                 source.sendFailure(Component.literal("No Slenderman within 160 blocks"));
@@ -68,7 +68,7 @@ public class TeleportCommand {
                     .get();
             boolean ok = nearest.teleportNear(player, kind);
             if (ok) {
-                source.sendSuccess(Component.literal("Slenderman teleported: " + kindName), false);
+                source.sendSuccess(() -> Component.literal("Slenderman teleported: " + kindName), false);
             } else {
                 source.sendFailure(Component.literal("No safe place found, try again"));
             }

@@ -91,7 +91,7 @@ public final class SlenderFinale {
     /** the 8th page has just been taken. */
     public static void start(ServerPlayer player) {
         SlenderSanity.reset(player);
-        for (SlendermanEntity slender : player.level.getEntitiesOfClass(SlendermanEntity.class,
+        for (SlendermanEntity slender : player.level().getEntitiesOfClass(SlendermanEntity.class,
                 player.getBoundingBox().inflate(256.0D))) {
             slender.discard();
         }
@@ -105,7 +105,7 @@ public final class SlenderFinale {
     public static void clear(Player player) {
         State st = STATES.remove(player.getUUID());
         if (st == null) return;
-        discardSlender(player.level, st);
+        discardSlender(player.level(), st);
         if (player instanceof ServerPlayer sp) sendStage(sp, STAGE_NONE, 0);
     }
 
@@ -153,7 +153,7 @@ public final class SlenderFinale {
 
     // ---- TURN
     private static void startTurn(ServerPlayer player, State st) {
-        ServerLevel level = (ServerLevel) player.level;
+        ServerLevel level = (ServerLevel) player.level();
         SlendermanEntity slender = SlendermanMod.SLENDERMAN.get().create(level);
         if (slender == null) { clear(player); return; }
         // 2 blocks directly behind the player's back (a free place near that point if the exact one is taken)
@@ -183,7 +183,7 @@ public final class SlenderFinale {
         player.setDeltaMovement(0.0D, Math.min(0.0D, player.getDeltaMovement().y), 0.0D);
         // the sanity is moved by the Slenderman entity (finale mode, normal rule); at 100 the runs begin
         if (SlenderSanity.get(player) >= SlenderSanity.MAX) {
-            net.minecraft.world.entity.Entity e = st.slender == null ? null : ((ServerLevel) player.level).getEntity(st.slender);
+            net.minecraft.world.entity.Entity e = st.slender == null ? null : ((ServerLevel) player.level()).getEntity(st.slender);
             if (e instanceof SlendermanEntity sl) sl.setFinaleRealSanity(false);
             beginRun(player, st, true);
         }
@@ -191,7 +191,7 @@ public final class SlenderFinale {
 
     // ---- RUN
     private static void beginRun(ServerPlayer player, State st, boolean first) {
-        ServerLevel level = (ServerLevel) player.level;
+        ServerLevel level = (ServerLevel) player.level();
         if (first) {
             st.run = 0;
             st.runs = RUNS_MIN + player.getRandom().nextInt(RUNS_MAX - RUNS_MIN + 1);
@@ -234,7 +234,7 @@ public final class SlenderFinale {
     }
 
     private static void tickRun(ServerPlayer player, State st) {
-        ServerLevel level = (ServerLevel) player.level;
+        ServerLevel level = (ServerLevel) player.level();
         // the heroine must be able to run: the hunger bar never stops the sprint
         if (player.getFoodData().getFoodLevel() < 20) player.getFoodData().setFoodLevel(20);
         player.fallDistance = 0.0F;
@@ -254,11 +254,11 @@ public final class SlenderFinale {
         st.ticks = (int) ((BLACK_SECONDS + WAKE_LIE_SECONDS + WAKE_RAISE_SECONDS + WAKE_MARGIN_SECONDS) * 20.0D);
         sendStage(player, STAGE_BLACK, 0);                  // the client: black at once + the flash sound
         FlashlightLink.turnOffAll(player);                  // she lies: the flashlight is off
-        discardSlender(player.level, st);
+        discardSlender(player.level(), st);
         SlenderSanity.reset(player);
         // under the black screen: the spawn point, the other half of the day, no Slenderman
         moveToSpawn(player);
-        flipDayNight((ServerLevel) player.level);
+        flipDayNight((ServerLevel) player.level());
     }
 
     private static void moveToSpawn(ServerPlayer player) {
@@ -280,7 +280,7 @@ public final class SlenderFinale {
         }
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0.0F;
-        if (target == player.level) {
+        if (target == player.level()) {
             player.connection.teleport(x, y, z, yaw, 0.0F);
         } else {
             player.teleportTo(target, x, y, z, yaw, 0.0F);
@@ -327,7 +327,7 @@ public final class SlenderFinale {
     @SubscribeEvent
     public static void onAttacked(LivingAttackEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && active(p) && stage(p) != STAGE_CALM
-                && !event.getSource().isBypassInvul()) {
+                && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             event.setCanceled(true);
         }
     }

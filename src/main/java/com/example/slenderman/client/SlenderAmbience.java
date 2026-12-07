@@ -148,7 +148,7 @@ public final class SlenderAmbience {
         final int bornTick = tickCounter;
 
         LoopSound(String event, Fader fader, float gain) {
-            super(new SoundEvent(new ResourceLocation(NS, event)), SoundSource.AMBIENT, RandomSource.create());
+            super(SoundEvent.createVariableRangeEvent(new ResourceLocation(NS, event)), SoundSource.AMBIENT, RandomSource.create());
             this.fader = fader;
             this.gain = gain;
             this.looping = true;
@@ -347,7 +347,7 @@ public final class SlenderAmbience {
 
         PlacedSound(String event, float gain, float pitch, double cx, double cy, double cz,
                     double fx, double fz, double rx, double rz, double a0, double a1, double r0, double r1, int life) {
-            super(new SoundEvent(new ResourceLocation(NS, event)), SoundSource.AMBIENT, RandomSource.create());
+            super(SoundEvent.createVariableRangeEvent(new ResourceLocation(NS, event)), SoundSource.AMBIENT, RandomSource.create());
             this.gain = gain;
             this.cx = cx; this.cz = cz;
             this.fx = fx; this.fz = fz; this.rx = rx; this.rz = rz;

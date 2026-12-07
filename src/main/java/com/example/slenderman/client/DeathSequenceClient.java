@@ -16,9 +16,8 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Matrix4f;
+import org.joml.Matrix4f;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -266,7 +265,7 @@ public final class DeathSequenceClient {
     /** the only thing heard on the black screen (besides the screamers): the breathing of the camera. */
     private static void startBreath(Minecraft mc) {
         try {
-            breathInst = SimpleSoundInstance.forUI(new SoundEvent(new ResourceLocation("slendercam", "breathing")), 1.0F, 0.9F);
+            breathInst = SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(new ResourceLocation("slendercam", "breathing")), 1.0F, 0.9F);
             mc.getSoundManager().play(breathInst);
         } catch (Throwable ignored) {
             breathInst = null;
@@ -476,7 +475,7 @@ public final class DeathSequenceClient {
         volatile boolean streamed;
 
         DeathLoop(String event) {
-            super(new SoundEvent(new ResourceLocation("slendercamfx", event)), SoundSource.MASTER, net.minecraft.util.RandomSource.create());
+            super(SoundEvent.createVariableRangeEvent(new ResourceLocation("slendercamfx", event)), SoundSource.MASTER, net.minecraft.util.RandomSource.create());
             this.looping = true;
             this.delay = 0;
             this.volume = 1.0F;
@@ -624,13 +623,13 @@ public final class DeathSequenceClient {
         if (phase < 2) return;
         int w = e.getWindow().getGuiScaledWidth();
         int h = e.getWindow().getGuiScaledHeight();
-        PoseStack ps = e.getPoseStack();
-        GuiComponent.fill(ps, 0, 0, w, h, 0xFF000000);
+        PoseStack ps = e.getGuiGraphics().pose();
+        GuiCompat.fill(ps, 0, 0, w, h, 0xFF000000);
         if (phase == 4) return;                       // the last black screen: nothing but black
         if (phase == 3) {
             // layers, from the back: background - Slenderman - black screen - static (grain, noise, scratches) - fisheye
             drawPortrait(ps, w, h);
-            if (coverOn) GuiComponent.fill(ps, 0, 0, w, h, 0xFF000000);      // the black screen covers the picture now and then
+            if (coverOn) GuiCompat.fill(ps, 0, 0, w, h, 0xFF000000);      // the black screen covers the picture now and then
             // the grain of the camera at its strongest stage (20% weaker, with a flicker)
             drawNoise(ps, w, h, DEATH_NOISE * (deathOn ? GRAIN_FLASH_ON : GRAIN_FLASH_OFF) * (0.78F + 0.42F * FX_RND.nextFloat()));
             drawBentScene(ps, w, h, caNow);   // the fisheye and the colour split of the dice bend everything, the static too
@@ -849,7 +848,7 @@ public final class DeathSequenceClient {
         RenderSystem.setShaderColor(1F, 1F, 1F, alpha);
         int regionW = Math.max(1, (int) Math.round(w * g));
         int regionH = Math.max(1, (int) Math.round((yb - ya) * g));
-        GuiComponent.blit(ps, 0, ya, w, yb - ya, u0, v0 + (float) (ya * g), regionW, regionH, NOISE_TEX, NOISE_TEX);
+        GuiCompat.blit(ps, 0, ya, w, yb - ya, u0, v0 + (float) (ya * g), regionW, regionH, NOISE_TEX, NOISE_TEX);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -932,10 +931,10 @@ public final class DeathSequenceClient {
             RenderSystem.setShaderColor(intensity, intensity, intensity, 1F);
             GL14.glBlendEquation(GL14.GL_FUNC_ADD);
             RenderSystem.setShaderTexture(0, pos);
-            GuiComponent.blit(ps, 0, 0, w, h, u0, v0, regionW, regionH, texSize, texSize);
+            GuiCompat.blit(ps, 0, 0, w, h, u0, v0, regionW, regionH, texSize, texSize);
             GL14.glBlendEquation(GL14.GL_FUNC_REVERSE_SUBTRACT);
             RenderSystem.setShaderTexture(0, neg);
-            GuiComponent.blit(ps, 0, 0, w, h, u0, v0, regionW, regionH, texSize, texSize);
+            GuiCompat.blit(ps, 0, 0, w, h, u0, v0, regionW, regionH, texSize, texSize);
         } finally {
             GL14.glBlendEquation(GL14.GL_FUNC_ADD);
             RenderSystem.colorMask(true, true, true, true);

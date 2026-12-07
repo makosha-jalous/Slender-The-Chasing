@@ -18,7 +18,7 @@ public class SlenderPageCommands {
                 .then(Commands.literal("reset").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     SlenderPages.reset(player);
-                    context.getSource().sendSuccess(Component.literal("Pages: 0 of " + SlenderPages.TOTAL), false);
+                    context.getSource().sendSuccess(() -> Component.literal("Pages: 0 of " + SlenderPages.TOTAL), false);
                     return 1;
                 })));
     }

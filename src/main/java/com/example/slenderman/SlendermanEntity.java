@@ -11,7 +11,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.EntityDamageSource;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -494,8 +498,8 @@ public class SlendermanEntity extends PathfinderMob {
             }
             // the same jump as the vanilla mob: a step higher than he can climb right in front of him
             net.minecraft.core.BlockPos pos = this.mob.blockPosition();
-            net.minecraft.world.level.block.state.BlockState state = this.mob.level.getBlockState(pos);
-            net.minecraft.world.phys.shapes.VoxelShape shape = state.getCollisionShape(this.mob.level, pos);
+            net.minecraft.world.level.block.state.BlockState state = this.mob.level().getBlockState(pos);
+            net.minecraft.world.phys.shapes.VoxelShape shape = state.getCollisionShape(this.mob.level(), pos);
             if (dy > (double) this.mob.maxUpStep && dx * dx + dz * dz < (double) Math.max(1.0F, this.mob.getBbWidth())
                     || !shape.isEmpty() && this.mob.getY() < shape.max(net.minecraft.core.Direction.Axis.Y) + (double) pos.getY()
                     && !state.is(net.minecraft.tags.BlockTags.DOORS) && !state.is(net.minecraft.tags.BlockTags.FENCES)) {
@@ -579,7 +583,7 @@ public class SlendermanEntity extends PathfinderMob {
         boolean moved = Math.hypot(this.getX() - this.xo, this.getZ() - this.zo) > 0.02D;
         if (moved) this.walkAnim += Mth.clamp(1.0F - this.walkAnim, -WALK_ANIM_STEP, WALK_ANIM_STEP);
         else this.walkAnim = 0.0F;          // he stopped (seen): straight back to the stance at once, no fading
-        if (this.level.isClientSide) {
+        if (this.level().isClientSide) {
             tentPrev = tentNow;
             tentNow = this.entityData.get(DATA_TENT);
             tiltPrev = tiltNow;
@@ -635,7 +639,7 @@ public class SlendermanEntity extends PathfinderMob {
     public boolean isPushable() { return false; }
 
     @Override
-    public boolean isInvulnerableTo(DamageSource source) { return !source.isBypassInvul(); }
+    public boolean isInvulnerableTo(DamageSource source) { return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY); }
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {}
@@ -651,7 +655,7 @@ public class SlendermanEntity extends PathfinderMob {
 
     /** the chunk he stands in is kept loaded and ticking, so he never freezes when the player is far away or teleports. */
     private void keepChunkLoaded() {
-        if (!(this.level instanceof ServerLevel serverLevel)) return;
+        if (!(this.level() instanceof ServerLevel serverLevel)) return;
         ChunkPos now = this.chunkPosition();
         if (now.equals(this.forcedChunk)) return;
         if (this.forcedChunk != null) {
@@ -663,8 +667,8 @@ public class SlendermanEntity extends PathfinderMob {
 
     @Override
     public void remove(Entity.RemovalReason reason) {
-        if (!this.level.isClientSide && this.forcedChunk != null && reason.shouldDestroy()
-                && this.level instanceof ServerLevel serverLevel) {
+        if (!this.level().isClientSide && this.forcedChunk != null && reason.shouldDestroy()
+                && this.level() instanceof ServerLevel serverLevel) {
             ForgeChunkManager.forceChunk(serverLevel, SlendermanMod.ID, this, this.forcedChunk.x, this.forcedChunk.z, false, true);
             this.forcedChunk = null;
         }
@@ -675,7 +679,7 @@ public class SlendermanEntity extends PathfinderMob {
     private Player findTarget() {
         Player best = null;
         double bestDist = Double.MAX_VALUE;
-        for (Player p : this.level.players()) {
+        for (Player p : this.level().players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             double d = this.distanceToSqr(p);
             if (d < bestDist) {
@@ -898,7 +902,7 @@ public class SlendermanEntity extends PathfinderMob {
         if (--this.indoorCheckTimer <= 0) {
             this.indoorCheckTimer = 10;
             this.indoorCached = this.playerIndoors(player)
-                    || Enclosure.isEnclosed(this.level, this.getX(), this.getEyeY(), this.getZ());
+                    || Enclosure.isEnclosed(this.level(), this.getX(), this.getEyeY(), this.getZ());
             if (!this.indoorCached) this.indoorPath = null;
         }
         return this.indoorCached;
@@ -986,8 +990,8 @@ public class SlendermanEntity extends PathfinderMob {
     /** is the block one step to this side (at the feet and at the head) free? */
     private boolean sideFree(double sx, double sz) {
         net.minecraft.core.BlockPos feet = new net.minecraft.core.BlockPos(this.getX() + sx * 1.0D, this.getY() + 0.1D, this.getZ() + sz * 1.0D);
-        return this.level.getBlockState(feet).getCollisionShape(this.level, feet).isEmpty()
-                && this.level.getBlockState(feet.above()).getCollisionShape(this.level, feet.above()).isEmpty();
+        return this.level().getBlockState(feet).getCollisionShape(this.level(), feet).isEmpty()
+                && this.level().getBlockState(feet.above()).getCollisionShape(this.level(), feet.above()).isEmpty();
     }
 
     /** a random distance inside the band of the current stage. */
@@ -1273,7 +1277,7 @@ public class SlendermanEntity extends PathfinderMob {
             if (pages <= 0 && data.contains(FIRST_PAGE_KEY)) data.remove(FIRST_PAGE_KEY);
             return pages;
         }
-        long now = player.level.getGameTime();
+        long now = player.level().getGameTime();
         if (!data.contains(FIRST_PAGE_KEY) || data.getLong(FIRST_PAGE_KEY) > now) data.putLong(FIRST_PAGE_KEY, now);
         long since = now - data.getLong(FIRST_PAGE_KEY);
         int timed = 1 + (int) (since / TIME_STAGE_TICKS);
@@ -1582,7 +1586,7 @@ public class SlendermanEntity extends PathfinderMob {
             double len = to.length();
             if (len < 0.5D) return true;
             if (view.dot(to.scale(1.0D / len)) < WIDE_SEEN_COS) continue;
-            BlockHitResult hit = this.level.clip(new ClipContext(eye, p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            BlockHitResult hit = this.level().clip(new ClipContext(eye, p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(p) < 0.25D) return true;
         }
         return false;
@@ -1596,7 +1600,7 @@ public class SlendermanEntity extends PathfinderMob {
      * Inside he does not walk, he teleports to spots he has worked out.
      */
     private boolean playerIndoors(Player player) {
-        return Enclosure.isEnclosed(this.level, player.getX(), player.getEyeY(), player.getZ());
+        return Enclosure.isEnclosed(this.level(), player.getX(), player.getEyeY(), player.getZ());
     }
 
     private boolean hasRoof(double x, double fromY, double z) {
@@ -1605,10 +1609,10 @@ public class SlendermanEntity extends PathfinderMob {
         int y0 = Mth.floor(fromY) + 1;
         for (int dy = 0; dy < 12; dy++) {
             BlockPos pos = new BlockPos(ix, y0 + dy, iz);
-            if (!this.level.hasChunkAt(pos)) return false;
-            BlockState state = this.level.getBlockState(pos);
+            if (!this.level().hasChunkAt(pos)) return false;
+            BlockState state = this.level().getBlockState(pos);
             if (state.isAir() || state.is(BlockTags.LEAVES)) continue;
-            if (!state.getCollisionShape(this.level, pos).isEmpty()) return true;
+            if (!state.getCollisionShape(this.level(), pos).isEmpty()) return true;
         }
         return false;
     }
@@ -1635,7 +1639,7 @@ public class SlendermanEntity extends PathfinderMob {
     private boolean visibleFrom(Vec3 eye, double x, double y, double z) {
         for (double h : new double[]{3.6D, 2.0D, 0.6D}) {
             Vec3 p = new Vec3(x, y + h, z);
-            BlockHitResult hit = this.level.clip(new ClipContext(eye, p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            BlockHitResult hit = this.level().clip(new ClipContext(eye, p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(p) < 0.25D) return true;
         }
         return false;
@@ -1656,7 +1660,7 @@ public class SlendermanEntity extends PathfinderMob {
     private boolean hasClearLine(Player player) {
         Vec3 a = new Vec3(this.getX(), this.getY() + 1.4D, this.getZ());
         Vec3 b = new Vec3(player.getX(), player.getY() + 1.0D, player.getZ());
-        return this.level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+        return this.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
     /** how long the player stands still and how fast / in which direction he runs (every tick). */
@@ -1740,14 +1744,10 @@ public class SlendermanEntity extends PathfinderMob {
     /** the killing hit: survival players are killed even through a totem, creative players are not hurt. */
     private DamageSource killSource(Player victim) {
         final boolean bypass = !victim.isCreative() && !victim.isSpectator();
-        return new EntityDamageSource("mob", this) {
-            {
-                if (bypass) this.bypassInvul();
-            }
-
-            @Override
-            public boolean scalesWithDifficulty() { return false; }
-        };
+        if (!bypass) return this.level().damageSources().mobAttack(this);
+        // data/slenderman/damage_type/slender_kill.json (message "killed by", tagged as bypassing invulnerability: the totem does not save)
+        return new DamageSource(this.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(SlendermanMod.ID, "slender_kill"))), this, this);
     }
 
     /**
@@ -1866,13 +1866,13 @@ public class SlendermanEntity extends PathfinderMob {
             double z = player.getZ() + Math.sin(angle) * distance;
             int ix = Mth.floor(x);
             int iz = Mth.floor(z);
-            if (!this.level.hasChunkAt(new BlockPos(ix, 64, iz))) continue;
-            int top = this.level.getHeight(Heightmap.Types.MOTION_BLOCKING, ix, iz);
+            if (!this.level().hasChunkAt(new BlockPos(ix, 64, iz))) continue;
+            int top = this.level().getHeight(Heightmap.Types.MOTION_BLOCKING, ix, iz);
             BlockPos pos = new BlockPos(ix, top, iz);
-            BlockState floor = this.level.getBlockState(pos.below());
-            if (floor.getCollisionShape(this.level, pos.below()).isEmpty()) continue;
+            BlockState floor = this.level().getBlockState(pos.below());
+            if (floor.getCollisionShape(this.level(), pos.below()).isEmpty()) continue;
             AABB box = new AABB(x - 0.4D, top, z - 0.4D, x + 0.4D, top + 4.0D, z + 0.4D);
-            if (!this.level.noCollision(this, box) || this.level.containsAnyLiquid(box)) continue;
+            if (!this.level().noCollision(this, box) || this.level().containsAnyLiquid(box)) continue;
             if (attempt < 60 && !this.visibleFrom(eye, x, top, z)) continue;
             float yaw = (float) (Mth.atan2(player.getZ() - z, player.getX() - x) * 57.29577951308232D) - 90.0F;
             this.suppressTeleportCue = true;
@@ -1884,7 +1884,7 @@ public class SlendermanEntity extends PathfinderMob {
     }
 
     private void runDeath() {
-        Player victim = this.deathVictim == null ? null : this.level.getPlayerByUUID(this.deathVictim);
+        Player victim = this.deathVictim == null ? null : this.level().getPlayerByUUID(this.deathVictim);
         if (victim == null || !victim.isAlive()) {
             this.endDeath(null);
             return;
@@ -1925,7 +1925,7 @@ public class SlendermanEntity extends PathfinderMob {
             SlenderPages.reset(sp);
         }
         // after the respawn there is no monster anywhere: the next trigger (a page) brings him back
-        for (SlendermanEntity other : this.level.getEntitiesOfClass(SlendermanEntity.class, this.getBoundingBox().inflate(1024.0D))) {
+        for (SlendermanEntity other : this.level().getEntitiesOfClass(SlendermanEntity.class, this.getBoundingBox().inflate(1024.0D))) {
             if (other != this) other.discard();
         }
         this.discard();
@@ -2146,13 +2146,13 @@ public class SlendermanEntity extends PathfinderMob {
         for (int i = 0; i <= 2 * maxDy; i++) {
             int dy = (i % 2 == 0) ? i / 2 : -((i + 1) / 2);
             BlockPos pos = new BlockPos(ix, iy + dy, iz);
-            if (!this.level.hasChunkAt(pos)) continue;
-            BlockState floor = this.level.getBlockState(pos.below());
+            if (!this.level().hasChunkAt(pos)) continue;
+            BlockState floor = this.level().getBlockState(pos.below());
             // he stands on the ground, never on leaves or on tree trunks
             if (floor.is(net.minecraft.tags.BlockTags.LEAVES) || floor.is(net.minecraft.tags.BlockTags.LOGS)) continue;
-            if (!floor.getCollisionShape(this.level, pos.below()).isEmpty()) {
+            if (!floor.getCollisionShape(this.level(), pos.below()).isEmpty()) {
                 AABB box = new AABB(x - 0.4D, pos.getY(), z - 0.4D, x + 0.4D, pos.getY() + height, z + 0.4D);
-                if (this.level.noCollision(this, box) && !this.level.containsAnyLiquid(box)) return pos.getY();
+                if (this.level().noCollision(this, box) && !this.level().containsAnyLiquid(box)) return pos.getY();
             }
         }
         return Double.NaN;
@@ -2180,7 +2180,7 @@ public class SlendermanEntity extends PathfinderMob {
             double len = to.length();
             if (len < 0.5D) return true;
             if (view.dot(to.scale(1.0D / len)) < minCos) continue;
-            BlockHitResult hit = this.level.clip(new ClipContext(eye, p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            BlockHitResult hit = this.level().clip(new ClipContext(eye, p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(p) < 0.25D) return true;
         }
         return false;

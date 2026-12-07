@@ -4,8 +4,8 @@ import com.example.slenderman.SlenderDecalEntity;
 import com.example.slenderman.SlendermanMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Matrix3f;
-import com.mojang.math.Matrix4f;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -43,7 +43,7 @@ public class SlenderDecalRenderer extends EntityRenderer<SlenderDecalEntity> {
     public void render(SlenderDecalEntity entity, float entityYaw, float partialTicks, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
         // light of the air block in front of the middle of the picture
-        int light = LevelRenderer.getLightColor(entity.level, new BlockPos(entity.getX(), entity.getY(), entity.getZ()));
+        int light = LevelRenderer.getLightColor(entity.level(), BlockPos.containing(entity.getX(), entity.getY(), entity.getZ()));
 
         Direction face = entity.getFace();
         Direction[] ax = SlenderDecalEntity.axes(face, entity.getSpin());

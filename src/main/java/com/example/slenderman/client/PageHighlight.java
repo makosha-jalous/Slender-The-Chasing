@@ -8,10 +8,11 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Matrix4f;
-import com.mojang.math.Quaternion;
-import com.mojang.math.Vector3f;
-import com.mojang.math.Vector4f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import com.mojang.math.Axis;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.Direction;
@@ -116,8 +117,8 @@ public final class PageHighlight {
     @SubscribeEvent
     public static void onLevelStage(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        view = e.getPoseStack().last().pose().copy();
-        proj = e.getProjectionMatrix().copy();
+        view = new Matrix4f(e.getPoseStack().last().pose());
+        proj = new Matrix4f(e.getProjectionMatrix());
         camPos = e.getCamera().getPosition();
     }
 
@@ -157,10 +158,10 @@ public final class PageHighlight {
                     // drawn behind it (farther), so it never goes over the flashlight hand
                     RenderSystem.enableDepthTest();
                     RenderSystem.depthFunc(515);
-                    maskHand(e.getPoseStack().last().pose(), gw, gh);
+                    maskHand(e.getGuiGraphics().pose().last().pose(), gw, gh);
                     RenderSystem.depthMask(false);
                 }
-                drawGlow(e.getPoseStack().last().pose(), poly, lv * GAIN, SIGMA * gh);
+                drawGlow(e.getGuiGraphics().pose().last().pose(), poly, lv * GAIN, SIGMA * gh);
             }
         } catch (Throwable ignored) {
             // never break the game because of a graphics detail
@@ -183,22 +184,22 @@ public final class PageHighlight {
     private static float[] projectSheet(SlenderPageEntity pg, int gw, int gh) {
         // the same turns as SlenderPageRenderer: the face of the block, then the small tilt of the sheet around its own axis
         Direction face = pg.getFace();
-        Quaternion q;
+        Quaternionf q;
         switch (face) {
-            case UP -> q = Vector3f.XP.rotationDegrees(-90.0F);
-            case DOWN -> q = Vector3f.XP.rotationDegrees(90.0F);
-            default -> q = Vector3f.YP.rotationDegrees(-face.toYRot());
+            case UP -> q = Axis.XP.rotationDegrees(-90.0F);
+            case DOWN -> q = Axis.XP.rotationDegrees(90.0F);
+            default -> q = Axis.YP.rotationDegrees(-face.toYRot());
         }
-        q.mul(Vector3f.ZP.rotationDegrees(pg.getRoll()));
+        q.mul(Axis.ZP.rotationDegrees(pg.getRoll()));
         Vec3 c = pg.position();
         float[][] corner = {{-HALF_W, -HALF_H}, {HALF_W, -HALF_H}, {HALF_W, HALF_H}, {-HALF_W, HALF_H}};
         float[] out = new float[8];
         for (int i = 0; i < 4; i++) {
             Vector3f v = new Vector3f(corner[i][0], corner[i][1], 0F);
-            v.transform(q);
+            q.transform(v);
             Vector4f p = new Vector4f((float) (c.x + v.x() - camPos.x), (float) (c.y + v.y() - camPos.y), (float) (c.z + v.z() - camPos.z), 1F);
-            p.transform(view);
-            p.transform(proj);
+            view.transform(p);
+            proj.transform(p);
             if (p.w() < 0.05F) return null;
             out[i * 2] = (p.x() / p.w() * 0.5F + 0.5F) * gw;
             out[i * 2 + 1] = (1F - (p.y() / p.w() * 0.5F + 0.5F)) * gh;

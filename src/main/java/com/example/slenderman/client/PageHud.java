@@ -3,6 +3,7 @@ package com.example.slenderman.client;
 import com.example.slenderman.SlenderPages;
 import com.example.slenderman.SlendermanMod;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -86,7 +87,8 @@ public class PageHud {
     }
 
     /** registered as a gui overlay in PageClientSetup. */
-    public static void render(ForgeGui gui, PoseStack poseStack, float partialTick, int width, int height) {
+    public static void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
+        PoseStack poseStack = graphics.pose();
         if (ticksLeft <= 0) return;
 
         float left = ticksLeft - partialTick;
@@ -115,7 +117,7 @@ public class PageHud {
         // the letters stand on the base line (in the Minecraft font it lies 7 pixels under the top of the line)
         poseStack.translate(width / 2.0F, height * BASELINE_Y, 0.0F);
         poseStack.scale(scale, scale, 1.0F);
-        font.draw(poseStack, line, -font.width(line) / 2.0F, -7.0F, (alpha << 24) | 0xFFFFFF);
+        graphics.drawString(font, line, (int) (-font.width(line) / 2.0F), -7, (alpha << 24) | 0xFFFFFF, false);
         poseStack.popPose();
     }
 }

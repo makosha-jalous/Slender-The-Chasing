@@ -27,7 +27,7 @@ public final class FlashlightLink {
     public static int state(Player player) {
         CompoundTag data = player.getPersistentData();
         if (!data.contains(STATE_KEY)) return NONE;
-        long age = player.level.getGameTime() - data.getLong(TIME_KEY);
+        long age = player.level().getGameTime() - data.getLong(TIME_KEY);
         if (age < 0L || age > FRESH_TICKS) return NONE;
         return data.getInt(STATE_KEY);
     }

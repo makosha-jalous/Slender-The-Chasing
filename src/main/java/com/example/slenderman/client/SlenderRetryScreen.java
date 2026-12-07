@@ -4,7 +4,7 @@ import com.example.slenderman.SlendermanMod;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -120,12 +120,13 @@ public class SlenderRetryScreen extends DeathScreen {
     }
 
     @Override
-    public void render(PoseStack ps, int mx, int my, float pt) {
+    public void render(GuiGraphics gg, int mx, int my, float pt) {
+        PoseStack ps = gg.pose();
         long now = System.currentTimeMillis();
         this.hover = this.chosen != 0 ? this.chosen : (this.respawning ? 0 : hitTest(mx, my));
         DeathSequenceClient.retryStep();
 
-        GuiComponent.fill(ps, 0, 0, this.width, this.height, 0xFF000000);
+        GuiCompat.fill(ps, 0, 0, this.width, this.height, 0xFF000000);
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -133,10 +134,10 @@ public class SlenderRetryScreen extends DeathScreen {
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         int x = picX(), y = picY(), w = picW(), h = w / 2;
         RenderSystem.setShaderTexture(0, NORMAL);
-        GuiComponent.blit(ps, x, y, w, h, 0F, 0F, 512, 256, 512, 256);
+        GuiCompat.blit(ps, x, y, w, h, 0F, 0F, 512, 256, 512, 256);
         if (this.hover == 1 || this.hover == 2) {
             RenderSystem.setShaderTexture(0, this.hover == 1 ? HOVER_RETRY : HOVER_QUIT);
-            GuiComponent.blit(ps, x, y, w, h, 0F, 0F, 512, 256, 512, 256);
+            GuiCompat.blit(ps, x, y, w, h, 0F, 0F, 512, 256, 512, 256);
         }
 
         // the grain of the camera; a click is a flash of it

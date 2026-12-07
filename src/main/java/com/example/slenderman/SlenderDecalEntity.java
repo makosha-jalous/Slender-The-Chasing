@@ -210,9 +210,9 @@ public class SlenderDecalEntity extends Entity {
     @Override
     public void tick() {
         // once a second: if the blocks behind the picture are gone, the picture goes too
-        if (!this.level.isClientSide && ++this.supportCheck >= 20) {
+        if (!this.level().isClientSide && ++this.supportCheck >= 20) {
             this.supportCheck = 0;
-            if (!fits(this.level, this.getFace(), this.position(), this.getDecalWidth(), this.getDecalHeight(), this.getSpin(), null, null, false)) {
+            if (!fits(this.level(), this.getFace(), this.position(), this.getDecalWidth(), this.getDecalHeight(), this.getSpin(), null, null, false)) {
                 this.discard();
             }
         }
@@ -222,8 +222,8 @@ public class SlenderDecalEntity extends Entity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (this.isRemoved()) return false;
-        if (!this.level.isClientSide && source.getEntity() instanceof Player) {
-            this.level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GRASS_BREAK, SoundSource.BLOCKS, 0.8F, 1.2F);
+        if (!this.level().isClientSide && source.getEntity() instanceof Player) {
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GRASS_BREAK, SoundSource.BLOCKS, 0.8F, 1.2F);
             this.discard();
             return true;
         }

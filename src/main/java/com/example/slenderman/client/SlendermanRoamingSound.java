@@ -100,7 +100,7 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
             double len = to.length();
             if (len < 0.5D) return true;
             if (view.dot(to.scale(1.0D / len)) < VIEW_COS) continue;
-            BlockHitResult hit = p.level.clip(new ClipContext(eye, pt, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            BlockHitResult hit = p.level().clip(new ClipContext(eye, pt, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
             if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(pt) < 0.25D) return true;
         }
         return false;

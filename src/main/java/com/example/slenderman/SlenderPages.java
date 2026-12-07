@@ -30,7 +30,7 @@ public final class SlenderPages {
         player.getPersistentData().putInt(KEY, count);
         // the clock of the time stages (+1 stage every 5 minutes) starts with the FIRST page of this life
         if (count == 1 || !player.getPersistentData().contains(SlendermanEntity.FIRST_PAGE_KEY)) {
-            player.getPersistentData().putLong(SlendermanEntity.FIRST_PAGE_KEY, player.level.getGameTime());
+            player.getPersistentData().putLong(SlendermanEntity.FIRST_PAGE_KEY, player.level().getGameTime());
         }
         SlenderNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new PagesCollectedMessage(count));
         // the 8th page: the NEW finale (sanity 0 at once, he is gone, a calm) - the old per-entity finale is not used then
@@ -44,7 +44,7 @@ public final class SlenderPages {
             if (fresh != null) fresh.onPageTaken(count);
         }
         // every page makes him angrier: the Slenderman(s) around prepare an ambush
-        for (SlendermanEntity slender : player.level.getEntitiesOfClass(SlendermanEntity.class,
+        for (SlendermanEntity slender : player.level().getEntitiesOfClass(SlendermanEntity.class,
                 player.getBoundingBox().inflate(256.0D))) {
             slender.onPageTaken(count);
         }
@@ -52,20 +52,20 @@ public final class SlenderPages {
 
     /** if there is no Slenderman around the player yet, one appears 35-40 blocks away. Returns the new one, or null. */
     public static SlendermanEntity ensureSlenderman(ServerPlayer player) {
-        List<SlendermanEntity> existing = player.level.getEntitiesOfClass(SlendermanEntity.class,
+        List<SlendermanEntity> existing = player.level().getEntitiesOfClass(SlendermanEntity.class,
                 player.getBoundingBox().inflate(256.0D));
         if (!existing.isEmpty()) return null;
-        SlendermanEntity slender = SlendermanMod.SLENDERMAN.get().create(player.level);
+        SlendermanEntity slender = SlendermanMod.SLENDERMAN.get().create(player.level());
         if (slender == null) return null;
         if (!slender.teleportNear(player, SlendermanEntity.TeleportKind.WATCH)) {
             // no free spot found: 30 blocks away on the ground
             double angle = player.getRandom().nextDouble() * Math.PI * 2.0D;
             double x = player.getX() + Math.cos(angle) * 30.0D;
             double z = player.getZ() + Math.sin(angle) * 30.0D;
-            double y = player.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+            double y = player.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
             slender.moveTo(x, y, z, 0.0F, 0.0F);
         }
-        player.level.addFreshEntity(slender);
+        player.level().addFreshEntity(slender);
         return slender;
     }
 

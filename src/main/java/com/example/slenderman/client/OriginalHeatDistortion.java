@@ -11,9 +11,9 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Matrix4f;
-import com.mojang.math.Vector4f;
-import com.mojang.math.Vector3f;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+import org.joml.Vector3f;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
@@ -245,7 +245,7 @@ public final class OriginalHeatDistortion {
         float nx = sx / RADIUS_XZ, ny = sy / RADIUS_Y, nz = sz / RADIUS_XZ;
         float inv = 1.0F / (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         Vector4f n = new Vector4f(nx * inv, ny * inv, nz * inv, 0.0F);
-        n.transform(m);
+        m.transform(n);
         b.vertex(m, cx + sx * RADIUS_XZ, cy + sy * RADIUS_Y, cz + sz * RADIUS_XZ)
                 .color(Mth.clamp(n.x() * 0.5F + 0.5F, 0.0F, 1.0F), Mth.clamp(n.y() * 0.5F + 0.5F, 0.0F, 1.0F),
                         Mth.clamp(n.z() * 0.5F + 0.5F, 0.0F, 1.0F), 1.0F)
@@ -266,12 +266,12 @@ public final class OriginalHeatDistortion {
     // LOWEST: the very last of the "before the interface" listeners, so whatever other mods draw there (the hand with the flashlight) is under the effect
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onGuiPre(RenderGuiEvent.Pre e) {
-        if (!MASK_AT_END) maskFrame(e.getWindow(), e.getPoseStack(), e.getPartialTick());
+        if (!MASK_AT_END) maskFrame(e.getWindow(), e.getGuiGraphics().pose(), e.getPartialTick());
     }
 
     @SubscribeEvent
     public static void onGuiPost(RenderGuiEvent.Post e) {
-        if (MASK_AT_END) maskFrame(e.getWindow(), e.getPoseStack(), e.getPartialTick());
+        if (MASK_AT_END) maskFrame(e.getWindow(), e.getGuiGraphics().pose(), e.getPartialTick());
     }
 
     private static void maskFrame(com.mojang.blaze3d.platform.Window window, com.mojang.blaze3d.vertex.PoseStack poseStack, float partialTick) {

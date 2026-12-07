@@ -76,7 +76,7 @@ public final class SlenderSprint {
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || e.player.level.isClientSide) return;
+        if (e.phase != TickEvent.Phase.END || e.player.level().isClientSide) return;
         Player p = e.player;
         State s = STATES.get(p.getUUID());
         if (s == null) return;
