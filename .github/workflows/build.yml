@@ -18,11 +18,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # ForgeGradle 5 (Minecraft 1.19.2) needs Gradle 7.x, so the version is pinned here
-      - name: Set up Gradle 7.6.4
+      # ForgeGradle 6 (Minecraft 1.20.1) needs Gradle 8.1.1, so the version is pinned here
+      - name: Set up Gradle 8.1.1
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: 7.6.4
+          gradle-version: 8.1.1
 
       - name: Build
         run: gradle build --no-daemon
