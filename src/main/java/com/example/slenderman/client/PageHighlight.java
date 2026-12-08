@@ -270,7 +270,7 @@ public final class PageHighlight {
                 glowVertex(b, m, px[k][j2], py[k][j2], al[k]);
             }
         }
-        BufferUploader.drawWithShader(b.end());
+        Tesselator.getInstance().end();
     }
 
     private static java.lang.reflect.Method maskMethod;
@@ -296,7 +296,7 @@ public final class PageHighlight {
                     b.vertex(m, x, y, 10F).color(0, 0, 0, 0).endVertex();
                 }
             }
-            BufferUploader.drawWithShader(b.end());
+            Tesselator.getInstance().end();
             RenderSystem.colorMask(true, true, true, true);
         } catch (ClassNotFoundException | NoSuchMethodException ex) {
             maskFailed = true;       // the flashlight mod is not there: nothing to hide behind

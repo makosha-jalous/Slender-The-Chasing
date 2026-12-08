@@ -22,7 +22,7 @@ public class SlendermanMod {
     public static final String ID = "slenderman";
 
     public static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
+            DeferredRegister.create(ForgeRegistries.ENTITIES, ID);
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     public static final DeferredRegister<SoundEvent> SOUNDS =

@@ -14,7 +14,7 @@ public class PageAmbientLoop extends AbstractTickableSoundInstance {
     private boolean fadingOut;
 
     public PageAmbientLoop(SoundEvent event, int fadeInTicks) {
-        super(event, SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
+        super(event, SoundSource.AMBIENT);
         this.looping = true;
         this.delay = 0;
         this.relative = true;

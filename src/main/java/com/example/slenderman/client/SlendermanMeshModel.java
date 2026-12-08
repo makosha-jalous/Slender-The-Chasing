@@ -39,13 +39,13 @@ public class SlendermanMeshModel extends EntityModel<SlendermanEntity> {
     public static synchronized boolean ensureLoaded() {
         if (!tried) {
             tried = true;
-            try (InputStream in = Minecraft.getInstance().getResourceManager().getResource(MESH_FILE).get().open()) {
+            try (InputStream in = Minecraft.getInstance().getResourceManager().getResource(MESH_FILE).getInputStream()) {
                 mesh = SlenderMesh.read(in);
             } catch (Exception e) {
                 LOGGER.error("Slenderman mesh model could not be loaded, the classic model is used", e);
                 mesh = null;
             }
-            try (InputStream in = Minecraft.getInstance().getResourceManager().getResource(TENT_FILE).get().open()) {
+            try (InputStream in = Minecraft.getInstance().getResourceManager().getResource(TENT_FILE).getInputStream()) {
                 tentacles = SlenderTentacles.read(in);
             } catch (Exception e) {
                 LOGGER.error("Slenderman mesh tentacles could not be loaded (no tentacles on the new model)", e);

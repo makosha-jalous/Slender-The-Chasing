@@ -742,7 +742,7 @@ public final class DeathSequenceClient {
                         warpVertex(b, m, xb, ya, w, h);
                     }
                 }
-                BufferUploader.drawWithShader(b.end());
+                Tesselator.getInstance().end();
             }
             caScale = 0F;
         } catch (Throwable ignored) {
@@ -879,8 +879,8 @@ public final class DeathSequenceClient {
         if (cameraGrain == null) {
             try {
                 var rm = mc.getResourceManager();
-                cameraGrain = rm.getResource(GRAIN_POS).isPresent() && rm.getResource(GRAIN_NEG).isPresent()
-                        && rm.getResource(SCRATCH_POS).isPresent() && rm.getResource(SCRATCH_NEG).isPresent();
+                cameraGrain = rm.hasResource(GRAIN_POS) && rm.hasResource(GRAIN_NEG)
+                        && rm.hasResource(SCRATCH_POS) && rm.hasResource(SCRATCH_NEG);
             } catch (Throwable t) {
                 cameraGrain = false;
             }

@@ -61,7 +61,7 @@ public class PageHud {
         shownCount = count;
         ticksLeft = SHOW_TICKS;
         try {
-            ttfPresent = Minecraft.getInstance().getResourceManager().getResource(TTF_FILE).isPresent();
+            ttfPresent = Minecraft.getInstance().getResourceManager().hasResource(TTF_FILE);
         } catch (Throwable t) {
             ttfPresent = false;
         }

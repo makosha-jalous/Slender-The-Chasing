@@ -227,7 +227,7 @@ public final class OriginalHeatDistortion {
                     vert(b, m, cx, cy, cz, p1, t0, u0, v1);
                 }
             }
-            BufferUploader.drawWithShader(b.end());
+            Tesselator.getInstance().end();
         } finally {
             main.bindWrite(false);
             RenderSystem.colorMask(true, true, true, true);
@@ -387,7 +387,7 @@ public final class OriginalHeatDistortion {
             b.vertex(m, x0, y0, 0F).color(1F, 1F, 1F, 1F).uv(0F, 0F).endVertex();
             b.vertex(m, x1, y1, 0F).color(1F, 1F, 1F, 1F).uv(1F, 1F).endVertex();
             b.vertex(m, x0, y1, 0F).color(1F, 1F, 1F, 1F).uv(0F, 1F).endVertex();
-            BufferUploader.drawWithShader(b.end());
+            Tesselator.getInstance().end();
         } finally {
             main.bindWrite(false);
             RenderSystem.colorMask(true, true, true, true);

@@ -334,11 +334,11 @@ public final class SlenderFinale {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        clear(event.getEntity());
+        clear(event.getPlayer());
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        clear(event.getEntity());
+        clear(event.getPlayer());
     }
 }
