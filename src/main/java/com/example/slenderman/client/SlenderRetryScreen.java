@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.event.ScreenOpenEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -172,7 +172,7 @@ public class SlenderRetryScreen extends DeathScreen {
         } else {
             // QUIT: the same as the vanilla "Title Screen"
             if (mc.level != null) mc.level.disconnect();
-            mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+            mc.clearLevel(new GenericDirtMessageScreen(new net.minecraft.network.chat.TranslatableComponent("menu.savingLevel")));
             mc.setScreen(new TitleScreen());
         }
     }
@@ -181,10 +181,10 @@ public class SlenderRetryScreen extends DeathScreen {
     public static final class Events {
         /** the vanilla death screen is never shown: our menu opens in its place. */
         @SubscribeEvent
-        public static void onOpening(ScreenEvent.Opening e) {
-            if (e.getNewScreen() instanceof DeathScreen && !(e.getNewScreen() instanceof SlenderRetryScreen)) {
+        public static void onOpening(ScreenOpenEvent e) {
+            if (e.getScreen() instanceof DeathScreen && !(e.getScreen() instanceof SlenderRetryScreen)) {
                 if (DeathSequenceClient.diedToSlender()) {
-                    e.setNewScreen(new SlenderRetryScreen());      // killed by Slenderman: our silent Retry menu
+                    e.setScreen(new SlenderRetryScreen());      // killed by Slenderman: our silent Retry menu
                 } else {
                     PageAudio.forgetAll();                          // any other death: the normal Minecraft death screen, but the page music is over too
                 }

@@ -3,7 +3,8 @@ package com.example.slenderman.client;
 import com.example.slenderman.SlendermanMod;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.OverlayRegistry;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -18,7 +19,7 @@ public class PageClientSetup {
     }
 
     @SubscribeEvent
-    public static void registerOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("slender_pages", PageHud::render);
+    public static void registerOverlays(FMLClientSetupEvent event) {
+        OverlayRegistry.registerOverlayTop("slender_pages", PageHud::render);
     }
 }

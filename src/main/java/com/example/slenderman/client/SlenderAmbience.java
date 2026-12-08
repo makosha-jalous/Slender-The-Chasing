@@ -13,7 +13,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -85,7 +84,7 @@ public final class SlenderAmbience {
     private static final String NS = "slenderambient";
 
     // ---------------------------------------------------------------- state
-    private static final RandomSource RNG = RandomSource.create();
+    private static final java.util.Random RNG = new java.util.Random();
     private static final Fader WIND = new Fader();
     private static final Fader BASS = new Fader();
     private static LoopSound windSound;
@@ -148,7 +147,7 @@ public final class SlenderAmbience {
         final int bornTick = tickCounter;
 
         LoopSound(String event, Fader fader, float gain) {
-            super(new SoundEvent(new ResourceLocation(NS, event)), SoundSource.AMBIENT, RandomSource.create());
+            super(new SoundEvent(new ResourceLocation(NS, event)), SoundSource.AMBIENT);
             this.fader = fader;
             this.gain = gain;
             this.looping = true;
@@ -347,7 +346,7 @@ public final class SlenderAmbience {
 
         PlacedSound(String event, float gain, float pitch, double cx, double cy, double cz,
                     double fx, double fz, double rx, double rz, double a0, double a1, double r0, double r1, int life) {
-            super(new SoundEvent(new ResourceLocation(NS, event)), SoundSource.AMBIENT, RandomSource.create());
+            super(new SoundEvent(new ResourceLocation(NS, event)), SoundSource.AMBIENT);
             this.gain = gain;
             this.cx = cx; this.cz = cz;
             this.fx = fx; this.fz = fz; this.rx = rx; this.rz = rz;

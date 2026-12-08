@@ -35,12 +35,12 @@ public class TeleportCommand {
         root.then(Commands.literal("auto")
                 .then(Commands.literal("on").executes(context -> {
                     SlendermanEntity.autoTeleport = true;
-                    context.getSource().sendSuccess(Component.literal("Slenderman auto teleport: on"), false);
+                    context.getSource().sendSuccess(new net.minecraft.network.chat.TextComponent("Slenderman auto teleport: on"), false);
                     return 1;
                 }))
                 .then(Commands.literal("off").executes(context -> {
                     SlendermanEntity.autoTeleport = false;
-                    context.getSource().sendSuccess(Component.literal("Slenderman auto teleport: off"), false);
+                    context.getSource().sendSuccess(new net.minecraft.network.chat.TextComponent("Slenderman auto teleport: off"), false);
                     return 1;
                 })));
 
@@ -52,7 +52,7 @@ public class TeleportCommand {
         try {
             kind = SlendermanEntity.TeleportKind.valueOf(kindName.toUpperCase());
         } catch (IllegalArgumentException e) {
-            source.sendFailure(Component.literal("Use: far, mid, close or vanish"));
+            source.sendFailure(new net.minecraft.network.chat.TextComponent("Use: far, mid, close or vanish"));
             return 0;
         }
         try {
@@ -60,7 +60,7 @@ public class TeleportCommand {
             List<SlendermanEntity> found = player.level.getEntitiesOfClass(SlendermanEntity.class,
                     player.getBoundingBox().inflate(160.0D));
             if (found.isEmpty()) {
-                source.sendFailure(Component.literal("No Slenderman within 160 blocks"));
+                source.sendFailure(new net.minecraft.network.chat.TextComponent("No Slenderman within 160 blocks"));
                 return 0;
             }
             SlendermanEntity nearest = found.stream()
@@ -68,13 +68,13 @@ public class TeleportCommand {
                     .get();
             boolean ok = nearest.teleportNear(player, kind);
             if (ok) {
-                source.sendSuccess(Component.literal("Slenderman teleported: " + kindName), false);
+                source.sendSuccess(new net.minecraft.network.chat.TextComponent("Slenderman teleported: " + kindName), false);
             } else {
-                source.sendFailure(Component.literal("No safe place found, try again"));
+                source.sendFailure(new net.minecraft.network.chat.TextComponent("No safe place found, try again"));
             }
             return ok ? 1 : 0;
         } catch (CommandSyntaxException e) {
-            source.sendFailure(Component.literal("Only a player can use this"));
+            source.sendFailure(new net.minecraft.network.chat.TextComponent("Only a player can use this"));
             return 0;
         }
     }

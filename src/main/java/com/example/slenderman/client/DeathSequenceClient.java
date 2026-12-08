@@ -47,8 +47,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -476,7 +476,7 @@ public final class DeathSequenceClient {
         volatile boolean streamed;
 
         DeathLoop(String event) {
-            super(new SoundEvent(new ResourceLocation("slendercamfx", event)), SoundSource.MASTER, net.minecraft.util.RandomSource.create());
+            super(new SoundEvent(new ResourceLocation("slendercamfx", event)), SoundSource.MASTER);
             this.looping = true;
             this.delay = 0;
             this.volume = 1.0F;
@@ -584,7 +584,7 @@ public final class DeathSequenceClient {
     }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
+    public static void onLogout(ClientPlayerNetworkEvent.LoggedOutEvent e) {
         phase = 0;
         slenderKill = false;
         killer = null;
@@ -596,8 +596,9 @@ public final class DeathSequenceClient {
     private static double normalFov = -1.0D;
 
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
-    public static void onFov(ViewportEvent.ComputeFov e) {
-        if (!e.usedConfiguredFov()) return;
+    public static void onFov(EntityViewRenderEvent.FieldOfView e) {
+        // 1.18.2 has no "usedConfiguredFov": the call for the hand always gives exactly 70
+        if (e.getFOV() == 70.0D && Minecraft.getInstance().options.fov != 70.0D) return;
         if (phase == 0) {
             normalFov = e.getFOV();
         } else if (normalFov > 0.0D) {
@@ -606,11 +607,11 @@ public final class DeathSequenceClient {
     }
 
     @SubscribeEvent
-    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles e) {
+    public static void onCameraAngles(EntityViewRenderEvent.CameraSetup e) {
         if (phase == 0 || killer == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        float[] a = angles(mc, (float) e.getPartialTick());
+        float[] a = angles(mc, (float) e.getPartialTicks());
         e.setYaw(a[0]);
         e.setPitch(a[1]);
     }
@@ -620,11 +621,12 @@ public final class DeathSequenceClient {
      * at the very start a silent flash of noise, then a light flickering noise, the screen stays black.
      */
     @SubscribeEvent
-    public static void onGuiPost(RenderGuiEvent.Post e) {
+    public static void onGuiPost(RenderGameOverlayEvent.Post e) {
+        if (e.getType() != RenderGameOverlayEvent.ElementType.ALL) return;
         if (phase < 2) return;
         int w = e.getWindow().getGuiScaledWidth();
         int h = e.getWindow().getGuiScaledHeight();
-        PoseStack ps = e.getPoseStack();
+        PoseStack ps = e.getMatrixStack();
         GuiComponent.fill(ps, 0, 0, w, h, 0xFF000000);
         if (phase == 4) return;                       // the last black screen: nothing but black
         if (phase == 3) {

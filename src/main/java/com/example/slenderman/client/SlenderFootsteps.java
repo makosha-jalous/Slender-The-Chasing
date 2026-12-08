@@ -7,7 +7,6 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -67,8 +66,7 @@ public class SlenderFootsteps {
     }
 
     private static void play(Minecraft mc, SoundEvent ev, float vol) {
-        mc.getSoundManager().play(new SimpleSoundInstance(ev.getLocation(), SoundSource.PLAYERS, vol, 1.0F,
-                RandomSource.create(), false, 0, SoundInstance.Attenuation.NONE,
+        mc.getSoundManager().play(new SimpleSoundInstance(ev.getLocation(), SoundSource.PLAYERS, vol, 1.0F, false, 0, SoundInstance.Attenuation.NONE,
                 0.0, 0.0, 0.0, true));   // relative to the listener: (0,0,0) = right in the head, both ears
     }
 }

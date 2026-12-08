@@ -22,9 +22,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.client.gui.ForgeIngameGui;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -123,8 +123,8 @@ public final class PageHighlight {
 
     // ---------------------------------------------------------------- the glow (first thing the interface draws)
     @SubscribeEvent
-    public static void onOverlay(RenderGuiOverlayEvent.Pre e) {
-        if (!e.getOverlay().id().equals(VanillaGuiOverlay.VIGNETTE.id())) return;
+    public static void onOverlay(RenderGameOverlayEvent.PreLayer e) {
+        if (e.getOverlay() != ForgeIngameGui.VIGNETTE_ELEMENT) return;
         Minecraft mc = Minecraft.getInstance();
         long now = System.nanoTime();
         float dt = lastNs == 0L ? 0.016F : Math.min(0.1F, (now - lastNs) / 1e9F);
@@ -157,10 +157,10 @@ public final class PageHighlight {
                     // drawn behind it (farther), so it never goes over the flashlight hand
                     RenderSystem.enableDepthTest();
                     RenderSystem.depthFunc(515);
-                    maskHand(e.getPoseStack().last().pose(), gw, gh);
+                    maskHand(e.getMatrixStack().last().pose(), gw, gh);
                     RenderSystem.depthMask(false);
                 }
-                drawGlow(e.getPoseStack().last().pose(), poly, lv * GAIN, SIGMA * gh);
+                drawGlow(e.getMatrixStack().last().pose(), poly, lv * GAIN, SIGMA * gh);
             }
         } catch (Throwable ignored) {
             // never break the game because of a graphics detail

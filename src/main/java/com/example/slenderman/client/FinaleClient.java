@@ -11,7 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -147,18 +147,18 @@ public final class FinaleClient {
     }
 
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
-    public static void onScroll(net.minecraftforge.client.event.InputEvent.MouseScrollingEvent event) {
+    public static void onScroll(net.minecraftforge.client.event.InputEvent.MouseScrollEvent event) {
         if (stage == SlenderFinale.STAGE_BLACK) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
-    public static void onUse(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
+    public static void onUse(net.minecraftforge.client.event.InputEvent.ClickInputEvent event) {
         if (stage == SlenderFinale.STAGE_BLACK) event.setCanceled(true);
     }
 
     /** the view is held while the heroine lies. */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
-    public static void onCameraAngles(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+    public static void onCameraAngles(net.minecraftforge.client.event.EntityViewRenderEvent.CameraSetup event) {
         if (stage != SlenderFinale.STAGE_BLACK) return;
         event.setYaw(lockYaw);
         event.setPitch(lockPitch);
@@ -221,8 +221,8 @@ public final class FinaleClient {
 
     /** no pause during the finale; Escape only gives the short glitch of the camera. */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
-    public static void onScreenOpening(net.minecraftforge.client.event.ScreenEvent.Opening event) {
-        if (stage < SlenderFinale.STAGE_TURN || !(event.getNewScreen() instanceof net.minecraft.client.gui.screens.PauseScreen)) return;
+    public static void onScreenOpening(net.minecraftforge.client.event.ScreenOpenEvent event) {
+        if (stage < SlenderFinale.STAGE_TURN || !(event.getScreen() instanceof net.minecraft.client.gui.screens.PauseScreen)) return;
         event.setCanceled(true);
         camera("pauseGlitch", null);
         resumeSounds = true;          // Minecraft paused all the sounds for the pause we refused: they go on at the next tick
@@ -243,18 +243,19 @@ public final class FinaleClient {
     // ------------------------------------------------------------------ the black screen
 
     @SubscribeEvent
-    public static void onGuiPost(RenderGuiEvent.Post event) {
+    public static void onGuiPost(RenderGameOverlayEvent.Post event) {
+        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL) return;
         if (stage != SlenderFinale.STAGE_BLACK) return;
         double t = (System.currentTimeMillis() - stageStartMs) / 1000.0D;
         double a = t < SlenderFinale.BLACK_SECONDS ? 1.0D
                 : 1.0D - (t - SlenderFinale.BLACK_SECONDS) / SlenderFinale.FADE_SECONDS;     // the eyes open slowly
         if (a <= 0.0D) return;
         int alpha = Mth.clamp((int) Math.round(a * 255.0D), 0, 255);
-        GuiComponent.fill(event.getPoseStack(), 0, 0, event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight(), alpha << 24);
+        GuiComponent.fill(event.getMatrixStack(), 0, 0, event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight(), alpha << 24);
     }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void onLogout(ClientPlayerNetworkEvent.LoggedOutEvent event) {
         stage = SlenderFinale.STAGE_NONE;
         camera("finaleWakeStop", null);
         camera("setFinaleRun", false);

@@ -65,7 +65,7 @@ public class SlenderDecalItem extends Item {
         }
         if (chosen == 0F) {
             if (player != null && !level.isClientSide) {
-                player.displayClientMessage(Component.translatable("message.slenderman.decal_no_room"), true);
+                player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.slenderman.decal_no_room"), true);
             }
             return InteractionResult.FAIL;
         }

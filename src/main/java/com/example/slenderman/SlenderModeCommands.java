@@ -52,14 +52,14 @@ public final class SlenderModeCommands {
             if (d < bestD) { bestD = d; best = s; }
         }
         if (best == null) {
-            c.getSource().sendFailure(Component.literal("Рядом нет Слендермена (возьми страницу, чтобы он появился)"));
+            c.getSource().sendFailure(new net.minecraft.network.chat.TextComponent("Рядом нет Слендермена (возьми страницу, чтобы он появился)"));
             return 0;
         }
         if (!best.playDemo(player, kind)) {
-            c.getSource().sendFailure(Component.literal("Не нашлось места перед тобой, повернись в другую сторону"));
+            c.getSource().sendFailure(new net.minecraft.network.chat.TextComponent("Не нашлось места перед тобой, повернись в другую сторону"));
             return 0;
         }
-        c.getSource().sendSuccess(Component.literal("Анимация: " + name), false);
+        c.getSource().sendSuccess(new net.minecraft.network.chat.TextComponent("Анимация: " + name), false);
         return 1;
     }
 
@@ -68,7 +68,7 @@ public final class SlenderModeCommands {
         boolean on = value != null ? value : !SlenderModes.isGod(player);
         SlenderModes.setGod(player, on);
         if (on) SlenderSanity.reset(player);
-        c.getSource().sendSuccess(Component.literal("God Mode: " + (on ? "ВКЛ (рассудок не теряется, умереть нельзя)" : "ВЫКЛ")), false);
+        c.getSource().sendSuccess(new net.minecraft.network.chat.TextComponent("God Mode: " + (on ? "ВКЛ (рассудок не теряется, умереть нельзя)" : "ВЫКЛ")), false);
         return 1;
     }
 
@@ -80,7 +80,7 @@ public final class SlenderModeCommands {
             SlenderSanity.reset(player);
             SlenderPages.ensureSlenderman(player);     // he has to exist to watch
         }
-        c.getSource().sendSuccess(Component.literal("Режим смотрителя: " + (on ? "ВКЛ (он наблюдает издалека)" : "ВЫКЛ")), false);
+        c.getSource().sendSuccess(new net.minecraft.network.chat.TextComponent("Режим смотрителя: " + (on ? "ВКЛ (он наблюдает издалека)" : "ВЫКЛ")), false);
         return 1;
     }
 
@@ -99,7 +99,7 @@ public final class SlenderModeCommands {
             SlenderPages.reset(p);
         }
         final int killed = count;
-        c.getSource().sendSuccess(Component.literal("Slenderman убит (" + killed + "), страницы сброшены"), true);
+        c.getSource().sendSuccess(new net.minecraft.network.chat.TextComponent("Slenderman убит (" + killed + "), страницы сброшены"), true);
         return killed;
     }
 }

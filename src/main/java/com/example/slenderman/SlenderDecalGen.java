@@ -9,7 +9,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -21,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -104,7 +103,7 @@ public class SlenderDecalGen {
 
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) return;
+        if (!(event.getWorld() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) return;
         if (!(event.getChunk() instanceof LevelChunk chunk)) return;
         if (data(level).done.contains(chunk.getPos().toLong())) return;
         // not at once: a moment later, when the chunk is fully part of the world (entities can be added then)
@@ -124,7 +123,7 @@ public class SlenderDecalGen {
                 DecalData d = data(p.level);
                 if (!d.done.add(p.pos.toLong())) continue;
                 d.setDirty();
-                RandomSource r = RandomSource.create(p.level.getSeed() ^ (p.pos.toLong() * 341873128712L));
+                java.util.Random r = new java.util.Random(p.level.getSeed() ^ (p.pos.toLong() * 341873128712L));
                 generate(p.level, p.pos, r, false);
             } catch (Throwable t) {
                 t.printStackTrace();
@@ -154,14 +153,14 @@ public class SlenderDecalGen {
                 total += generate(level, cp, level.random, true);
             }
         }
-        player.sendSystemMessage(Component.literal("Drawings placed: " + total));
+        player.sendMessage(new net.minecraft.network.chat.TextComponent("Drawings placed: " + total), net.minecraft.Util.NIL_UUID);
         return total;
     }
 
     // ---------------------------------------------------------------- generation
 
     /** @return how many drawings were placed. force = one try of each kind for sure (test). */
-    static int generate(ServerLevel level, ChunkPos cp, RandomSource r, boolean force) {
+    static int generate(ServerLevel level, ChunkPos cp, java.util.Random r, boolean force) {
         int n = 0;
         if (force || r.nextFloat() < CHANCE_GROUP) n += group(level, cp, r, false);
         if (force || r.nextFloat() < CHANCE_WHITE) n += white(level, cp, r);
@@ -173,7 +172,7 @@ public class SlenderDecalGen {
     private static final Direction[] SIDES = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
 
     /** a random place on the surface of a block in this chunk: a block that the predicate likes and a free air block in front of one of its sides. */
-    private static Spot probe(ServerLevel level, ChunkPos cp, RandomSource r, Predicate<BlockState> surface, boolean floorToo) {
+    private static Spot probe(ServerLevel level, ChunkPos cp, java.util.Random r, Predicate<BlockState> surface, boolean floorToo) {
         int x = cp.getMinBlockX() + 1 + r.nextInt(14);
         int z = cp.getMinBlockZ() + 1 + r.nextInt(14);
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 3;
@@ -198,7 +197,7 @@ public class SlenderDecalGen {
         Spot(BlockPos support, Direction face) { this.support = support; this.face = face; }
     }
 
-    private static float randomHeight(RandomSource r) {
+    private static float randomHeight(java.util.Random r) {
         return SlenderDecalEntity.MIN_HEIGHT + r.nextFloat() * (SlenderDecalEntity.MAX_HEIGHT - SlenderDecalEntity.MIN_HEIGHT);
     }
 
@@ -226,7 +225,7 @@ public class SlenderDecalGen {
     }
 
     /** Slenderman alone / with one tree picture in an upper corner / with two (upper corner + opposite lower corner), on rock (or, very rarely, a house wall). */
-    private static int group(ServerLevel level, ChunkPos cp, RandomSource r, boolean house) {
+    private static int group(ServerLevel level, ChunkPos cp, java.util.Random r, boolean house) {
         Predicate<BlockState> pred = house ? SlenderDecalGen::isHouseWall : SlenderDecalGen::isRock;
         for (int t = 0; t < TRIES; t++) {
             Spot s = probe(level, cp, r, pred, !house);   // Slenderman and the trees can also lie on the floor
@@ -272,7 +271,7 @@ public class SlenderDecalGen {
     }
 
     /** the white scribble on a dark wall or floor. */
-    private static int white(ServerLevel level, ChunkPos cp, RandomSource r) {
+    private static int white(ServerLevel level, ChunkPos cp, java.util.Random r) {
         Predicate<BlockState> pred = s -> isDarkBlock(s) || isRock(s);
         for (int t = 0; t < TRIES; t++) {
             Spot s = probe(level, cp, r, pred, true);
@@ -298,7 +297,7 @@ public class SlenderDecalGen {
     }
 
     /** a tree picture alone on rock. */
-    private static int trees(ServerLevel level, ChunkPos cp, RandomSource r) {
+    private static int trees(ServerLevel level, ChunkPos cp, java.util.Random r) {
         Predicate<BlockState> pred = SlenderDecalGen::isRock;
         for (int t = 0; t < TRIES; t++) {
             Spot s = probe(level, cp, r, pred, true);

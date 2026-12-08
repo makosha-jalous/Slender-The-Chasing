@@ -18,8 +18,8 @@ import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
@@ -259,19 +259,21 @@ public final class OriginalHeatDistortion {
 
     /** the field of view that the game uses for the picture (so the rectangle lands on the right place). */
     @SubscribeEvent
-    public static void onFov(ViewportEvent.ComputeFov e) {
+    public static void onFov(EntityViewRenderEvent.FieldOfView e) {
         lastFov = e.getFOV();
     }
 
     // LOWEST: the very last of the "before the interface" listeners, so whatever other mods draw there (the hand with the flashlight) is under the effect
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
-    public static void onGuiPre(RenderGuiEvent.Pre e) {
-        if (!MASK_AT_END) maskFrame(e.getWindow(), e.getPoseStack(), e.getPartialTick());
+    public static void onGuiPre(RenderGameOverlayEvent.Pre e) {
+        if (e.getType() != RenderGameOverlayEvent.ElementType.ALL) return;
+        if (!MASK_AT_END) maskFrame(e.getWindow(), e.getMatrixStack(), e.getPartialTicks());
     }
 
     @SubscribeEvent
-    public static void onGuiPost(RenderGuiEvent.Post e) {
-        if (MASK_AT_END) maskFrame(e.getWindow(), e.getPoseStack(), e.getPartialTick());
+    public static void onGuiPost(RenderGameOverlayEvent.Post e) {
+        if (e.getType() != RenderGameOverlayEvent.ElementType.ALL) return;
+        if (MASK_AT_END) maskFrame(e.getWindow(), e.getMatrixStack(), e.getPartialTicks());
     }
 
     private static void maskFrame(com.mojang.blaze3d.platform.Window window, com.mojang.blaze3d.vertex.PoseStack poseStack, float partialTick) {

@@ -9,7 +9,6 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -50,7 +49,7 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
     private float fade = 0.0F;
 
     public SlendermanRoamingSound(SlendermanEntity entity) {
-        super(SlendermanMod.ROAMING.get(), SoundSource.HOSTILE, RandomSource.create());
+        super(SlendermanMod.ROAMING.get(), SoundSource.HOSTILE);
         this.entity = entity;
         this.looping = true;
         this.delay = 0;
@@ -136,8 +135,7 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
             sound = SlendermanMod.MID_SIGHTS.get(id - 30).get();
         }
         if (sound == null) return;
-        SimpleSoundInstance scream = new SimpleSoundInstance(sound.getLocation(), SCREAM_SOURCE, 1.0F, 1.0F,
-                RandomSource.create(), false, 0, SoundInstance.Attenuation.NONE, 0.0D, 0.0D, 0.0D, true);
+        SimpleSoundInstance scream = new SimpleSoundInstance(sound.getLocation(), SCREAM_SOURCE, 1.0F, 1.0F, false, 0, SoundInstance.Attenuation.NONE, 0.0D, 0.0D, 0.0D, true);
         lastScream = scream;
         mc.getSoundManager().play(scream);
     }

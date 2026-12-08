@@ -83,7 +83,7 @@ public class SlenderSoundOptions {
         if (!loaded) load();
         leaves = on;
         save();
-        src.sendSuccess(Component.literal("Slenderman: leaves " + word(on)), false);
+        src.sendSuccess(new net.minecraft.network.chat.TextComponent("Slenderman: leaves " + word(on)), false);
         return 1;
     }
 
@@ -91,7 +91,7 @@ public class SlenderSoundOptions {
         if (!loaded) load();
         hum = on;
         save();
-        src.sendSuccess(Component.literal("Slenderman: hum " + word(on)), false);
+        src.sendSuccess(new net.minecraft.network.chat.TextComponent("Slenderman: hum " + word(on)), false);
         return 1;
     }
 
@@ -100,7 +100,7 @@ public class SlenderSoundOptions {
     }
 
     private static int show(CommandSourceStack src) {
-        src.sendSuccess(Component.literal("Slenderman sounds: footsteps " + word(footstepsOn()) + ", wind " + word(windOn()) + ", hum " + word(humOn())), false);
+        src.sendSuccess(new net.minecraft.network.chat.TextComponent("Slenderman sounds: footsteps " + word(footstepsOn()) + ", wind " + word(windOn()) + ", hum " + word(humOn())), false);
         return 1;
     }
 
@@ -108,7 +108,7 @@ public class SlenderSoundOptions {
         if (!loaded) load();
         footsteps = on;
         save();
-        src.sendSuccess(Component.literal("Slenderman: footsteps " + word(on)), false);
+        src.sendSuccess(new net.minecraft.network.chat.TextComponent("Slenderman: footsteps " + word(on)), false);
         return 1;
     }
 
@@ -116,7 +116,7 @@ public class SlenderSoundOptions {
         if (!loaded) load();
         wind = on;
         save();
-        src.sendSuccess(Component.literal("Slenderman: wind " + word(on)), false);
+        src.sendSuccess(new net.minecraft.network.chat.TextComponent("Slenderman: wind " + word(on)), false);
         return 1;
     }
 

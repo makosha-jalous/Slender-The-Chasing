@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
+import net.minecraftforge.client.gui.ForgeIngameGui;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -86,7 +86,7 @@ public class PageHud {
     }
 
     /** registered as a gui overlay in PageClientSetup. */
-    public static void render(ForgeGui gui, PoseStack poseStack, float partialTick, int width, int height) {
+    public static void render(ForgeIngameGui gui, PoseStack poseStack, float partialTick, int width, int height) {
         if (ticksLeft <= 0) return;
 
         float left = ticksLeft - partialTick;
@@ -106,9 +106,9 @@ public class PageHud {
 
         Font font = Minecraft.getInstance().font;
         String text = customText != null ? customText : shownCount + " of " + SlenderPages.TOTAL + " Pages Collected";
-        Component line = Component.literal(text).withStyle(ttfPresent ? STYLE : Style.EMPTY);
+        Component line = new net.minecraft.network.chat.TextComponent(text).withStyle(ttfPresent ? STYLE : Style.EMPTY);
         // the size does not depend on the number: it is measured on the widest text, so the letters do not jump from 1 to 8 pages
-        Component ref = Component.literal(SlenderPages.TOTAL + " of " + SlenderPages.TOTAL + " Pages Collected").withStyle(ttfPresent ? STYLE : Style.EMPTY);
+        Component ref = new net.minecraft.network.chat.TextComponent(SlenderPages.TOTAL + " of " + SlenderPages.TOTAL + " Pages Collected").withStyle(ttfPresent ? STYLE : Style.EMPTY);
         float scale = Math.max(0.5F, TEXT_WIDTH * width / Math.max(1, font.width(ref)));
 
         poseStack.pushPose();

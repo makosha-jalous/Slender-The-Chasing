@@ -26,7 +26,7 @@ public class SlenderPageItem extends Item {
 
     @Override
     public Component getName(ItemStack stack) {
-        return Component.literal("Page " + this.page);
+        return new net.minecraft.network.chat.TextComponent("Page " + this.page);
     }
 
     @Override

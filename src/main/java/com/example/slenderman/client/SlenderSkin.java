@@ -61,7 +61,7 @@ public class SlenderSkin {
         if (!loaded) load();
         mesh = value;
         save();
-        source.sendSuccess(Component.literal(value
+        source.sendSuccess(new net.minecraft.network.chat.TextComponent(value
                 ? "Slenderman: the new mesh model"
                 : "Slenderman: the old model made of cubes"), false);
         return 1;
