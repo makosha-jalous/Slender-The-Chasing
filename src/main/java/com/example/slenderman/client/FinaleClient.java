@@ -36,11 +36,18 @@ public final class FinaleClient {
     private static int slenderId;
     private static long stageStartMs, lastMessageMs;
     private static float startYaw, startPitch;
+    /** the view of the TURN stage: ONLY the finale moves it (the mouse is thrown away every frame), see onRenderTick / onCameraAngles. */
+    private static float turnYaw, turnPitch;
 
     private FinaleClient() {}
 
     public static boolean active() {
         return stage >= SlenderFinale.STAGE_TURN;
+    }
+
+    /** true while the view turns to THIS Slenderman (the roaming sound plays from the first moment of the turn, even though he stands behind the player). */
+    public static boolean isTurningTo(Entity e) {
+        return stage == SlenderFinale.STAGE_TURN && e != null && e.getId() == slenderId;
     }
 
     // ------------------------------------------------------------------ messages
@@ -56,8 +63,11 @@ public final class FinaleClient {
         if (newStage == SlenderFinale.STAGE_TURN && mc.player != null) {
             startYaw = mc.player.getYRot();
             startPitch = mc.player.getXRot();
+            turnYaw = startYaw;
+            turnPitch = startPitch;
         }
         camera("setFinaleRun", newStage == SlenderFinale.STAGE_RUN);
+        camera("setFinaleTurn", newStage == SlenderFinale.STAGE_TURN);
         if (newStage == SlenderFinale.STAGE_BLACK && old != SlenderFinale.STAGE_BLACK) {
             wakeCalled = false;
             // the black screen: every sound of the game stops and new ones are refused; only Static Heavy of the camera plays
@@ -101,6 +111,7 @@ public final class FinaleClient {
             stage = SlenderFinale.STAGE_NONE;
             camera("finaleWakeStop", null);
             camera("setFinaleRun", false);
+            camera("setFinaleTurn", false);
             releaseKeys(mc);
             return;
         }
@@ -159,6 +170,11 @@ public final class FinaleClient {
     /** the view is held while the heroine lies. */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public static void onCameraAngles(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        if (stage == SlenderFinale.STAGE_TURN) {          // the turn to him: the picture shows only the view of the finale, never the mouse
+            event.setYaw(turnYaw);
+            event.setPitch(turnPitch);
+            return;
+        }
         if (stage != SlenderFinale.STAGE_BLACK) return;
         event.setYaw(lockYaw);
         event.setPitch(lockPitch);
@@ -189,6 +205,14 @@ public final class FinaleClient {
     /** the slow turn to him: the view moves toward him at a fixed speed (the mouse does nothing) and stays on him. */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && stage == SlenderFinale.STAGE_TURN) {
+            Minecraft m = Minecraft.getInstance();
+            if (m.player != null) {            // the mouse moved the player during this frame: put it back
+                m.player.setYRot(turnYaw); m.player.setXRot(turnPitch);
+                m.player.yRotO = turnYaw; m.player.xRotO = turnPitch;
+            }
+            return;
+        }
         if (event.phase == TickEvent.Phase.END && stage == SlenderFinale.STAGE_BLACK) {
             Minecraft m = Minecraft.getInstance();
             if (m.player != null) {            // the mouse moved the player during this frame: put it back
@@ -201,7 +225,11 @@ public final class FinaleClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         Entity e = mc.level.getEntity(slenderId);
-        if (e == null) return;
+        if (e == null) {                               // he is not here yet: the view is still held (the mouse does nothing)
+            mc.player.setYRot(turnYaw); mc.player.setXRot(turnPitch);
+            mc.player.yRotO = turnYaw; mc.player.xRotO = turnPitch;
+            return;
+        }
         Vec3 eye = mc.player.getEyePosition();
         Vec3 target = e.position().add(0.0D, e.getBbHeight() * 0.8D, 0.0D);
         double dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
@@ -211,8 +239,11 @@ public final class FinaleClient {
         float dt = lastFrameNs == 0L ? 0.0F : Mth.clamp((nowNs - lastFrameNs) / 1.0E9F, 0.0F, 0.1F);
         lastFrameNs = nowNs;
         float step = TURN_DEG_PER_SEC * dt;
-        float ny = mc.player.getYRot() + Mth.clamp(Mth.wrapDegrees(yaw - mc.player.getYRot()), -step, step);
-        float np = mc.player.getXRot() + Mth.clamp(pitch - mc.player.getXRot(), -step, step);
+        // the turn goes on from OUR view (turnYaw / turnPitch), not from the player's: whatever the mouse did is thrown away
+        float ny = turnYaw + Mth.clamp(Mth.wrapDegrees(yaw - turnYaw), -step, step);
+        float np = turnPitch + Mth.clamp(pitch - turnPitch, -step, step);
+        turnYaw = ny;
+        turnPitch = np;
         mc.player.setYRot(ny);
         mc.player.setXRot(np);
         mc.player.yRotO = ny;
@@ -258,5 +289,6 @@ public final class FinaleClient {
         stage = SlenderFinale.STAGE_NONE;
         camera("finaleWakeStop", null);
         camera("setFinaleRun", false);
+        camera("setFinaleTurn", false);
     }
 }
