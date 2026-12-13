@@ -114,7 +114,7 @@ public class SlendermanEntity extends PathfinderMob {
     /** ticks between two "ambush" teleports (0 = none) and the chance that such a check really teleports. */
     private static final int[]    AMBUSH_EVERY  = {   0,    0,    0,    0,    0,  200,  160,  100,  100};
     /** chance per tick to vanish after a long stare (0 = he never vanishes). */
-    private static final float[]  VANISH_BY     = {0.012F, 0.012F, 0.008F, 0.004F, 0.002F, 0.001F, 0.0005F, 0F, 0F};
+    private static final float[]  VANISH_BY     = {0.00005F, 0.00005F, 0.00005F, 0.00005F, 0.00005F, 0.00005F, 0.00005F, 0F, 0F};
     /** the aggression circle grows (blocks) and fills faster with every stage. */
     private static final double[] AGG_RANGE_ADD = { 0.0,  0.0,  0.0,  1.0,  3.0,  5.0,  8.0, 11.0, 11.0};
     private static final float[]  AGG_RISE_MUL  = { 1F,   1F,   1F,   1.2F, 1.5F, 1.8F, 2.2F, 2.6F, 2.6F};
@@ -443,7 +443,11 @@ public class SlendermanEntity extends PathfinderMob {
         if (!this.passive) return;
         this.passive = false;
         this.vanishTicks = 20;
+        this.wakeAppear = true;
     }
+
+    /** true from the wake-up (the first page) until the first reappearance: that one may be at any point of the circle. */
+    private boolean wakeAppear = false;
 
     /** true while he walks up to the player (originalWalk): the body keeps facing the player and he moves SIDEWAYS along the path (never turned along the zigzags). */
     private boolean strafeWalking;
@@ -1948,7 +1952,7 @@ public class SlendermanEntity extends PathfinderMob {
 
     // ------------------------------------------------------------------ teleports
 
-    public enum TeleportKind { FAR, MID, CLOSE, VANISH, AHEAD, HUNT, BEHIND, WATCH, PUNISH, CHASE }
+    public enum TeleportKind { FAR, MID, CLOSE, VANISH, AHEAD, HUNT, BEHIND, WATCH, PUNISH, CHASE, ANY }
 
     /** the creeping step: 2 blocks closer along the straight line to the player. */
     private boolean creepCloser(Player player, double maxStep, double keep) {
@@ -2022,6 +2026,11 @@ public class SlendermanEntity extends PathfinderMob {
                     // behind the player's back, at the distance of his stage
                     distance = this.aheadDistance();
                     offsetDeg = 180.0D + (this.random.nextDouble() - 0.5D) * 40.0D;
+                }
+                case ANY -> {
+                    // the first appearance (page 1): any point of the circle around the player, at the distance of his stage
+                    distance = this.bandDistance();
+                    offsetDeg = this.random.nextDouble() * 360.0D;
                 }
                 case WATCH -> {
                     // the watcher: on the horizon in front of the player, at his usual watching distance
@@ -2124,6 +2133,10 @@ public class SlendermanEntity extends PathfinderMob {
 
     /** he comes back from the vanish with a teleport (far, mid or critically close in front of the player). */
     private void reappear(Player player) {
+        if (this.wakeAppear) {
+            this.wakeAppear = false;
+            if (SlenderPages.get(player) <= 1 && this.teleportNear(player, TeleportKind.ANY)) return;
+        }
         if (!this.teleportNear(player, TeleportKind.FAR)) {
             this.teleportNear(player, TeleportKind.WATCH);
         }

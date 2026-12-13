@@ -57,7 +57,7 @@ public final class SlenderPages {
         if (!existing.isEmpty()) return null;
         SlendermanEntity slender = SlendermanMod.SLENDERMAN.get().create(player.level);
         if (slender == null) return null;
-        if (!slender.teleportNear(player, SlendermanEntity.TeleportKind.WATCH)) {
+        if (!slender.teleportNear(player, get(player) <= 1 ? SlendermanEntity.TeleportKind.ANY : SlendermanEntity.TeleportKind.WATCH)) {
             // no free spot found: 30 blocks away on the ground
             double angle = player.getRandom().nextDouble() * Math.PI * 2.0D;
             double x = player.getX() + Math.cos(angle) * 30.0D;
