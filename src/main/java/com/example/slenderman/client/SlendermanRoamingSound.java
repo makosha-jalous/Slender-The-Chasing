@@ -46,8 +46,21 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
     /** the screamer that was played last (the death scene checks if it is still running). */
     public static SoundInstance lastScream;
 
+    /**
+     * THE CHOPPED ROAMING (as in the original on the 7th page): while he walks behind / beside the player's back, farther than NEAR_RANGE but closer
+     * than CHOP_RANGE, and is not in view, the sound does not play evenly: every step takes him in and out of the zone where it is heard, so it comes
+     * in short bursts (about 60 ms, one tick) with random pauses (3-8 ticks), roughly 2-4 times a second. It is the same endless track, only cut into pieces.
+     */
+    private static final double CHOP_RANGE = 4.5D;
+    private static final int CHOP_ON_TICKS = 1;
+    private static final int CHOP_OFF_MIN_TICKS = 3;
+    private static final int CHOP_OFF_RANDOM_TICKS = 6;
+    private static final float CHOP_WALK_ANIM = 0.3F;
+
     private final SlendermanEntity entity;
     private float fade = 0.0F;
+    private boolean gateOn = false;
+    private int gateTicks = 0;
 
     public SlendermanRoamingSound(SlendermanEntity entity) {
         super(SlendermanMod.ROAMING.get(), SoundSource.HOSTILE, RandomSource.create());
@@ -74,6 +87,16 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
             return;
         }
         this.followEntity();
+        if (isChopZone(entity)) {
+            if (--this.gateTicks <= 0) {
+                this.gateOn = !this.gateOn;
+                this.gateTicks = this.gateOn ? CHOP_ON_TICKS + (this.entity.getRandom().nextInt(4) == 0 ? 1 : 0)
+                        : CHOP_OFF_MIN_TICKS + this.entity.getRandom().nextInt(CHOP_OFF_RANDOM_TICKS + 1);
+            }
+            this.fade = this.gateOn ? 1.0F : 0.0F;
+            this.volume = Math.max(this.fade * ROAMING_VOLUME, 0.0001F);
+            return;
+        }
         boolean visible = isAudible(entity);
         // fade in over about 1 second, fade out a bit faster
         this.fade += Mth.clamp((visible ? 1.0F : 0.0F) - this.fade, -0.10F, 0.05F);
@@ -81,12 +104,22 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
         this.volume = Math.max(this.fade * ROAMING_VOLUME, 0.0001F);
     }
 
+    /** he walks (not in view) in the zone between the "right behind" distance and CHOP_RANGE: the sound is chopped. */
+    public static boolean isChopZone(SlendermanEntity e) {
+        Player p = Minecraft.getInstance().player;
+        if (p == null || e.isInvisible() || !e.isAlive()) return false;
+        double d = p.distanceTo(e);
+        if (d <= NEAR_RANGE || d > CHOP_RANGE) return false;
+        if (FinaleClient.isTurningTo(e) || e.getWalkAnim(1.0F) < CHOP_WALK_ANIM) return false;
+        return !isVisible(e);
+    }
+
     /** he is heard when he is in view, or when he is standing right next to / behind the player. */
     public static boolean isAudible(SlendermanEntity e) {
         Player p = Minecraft.getInstance().player;
         if (p == null || e.isInvisible() || !e.isAlive()) return false;
         // the finale: from the first moment of the turn to him the roaming plays, although he stands behind the player's back
-        return p.distanceTo(e) <= NEAR_RANGE || FinaleClient.isTurningTo(e) || isVisible(e);
+        return p.distanceTo(e) <= NEAR_RANGE || FinaleClient.isTurningTo(e) || isVisible(e) || isChopZone(e);
     }
 
     /** is the entity inside the local player's field of view with a free line of sight? */
