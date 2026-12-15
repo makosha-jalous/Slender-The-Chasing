@@ -35,6 +35,14 @@ public final class SlenderModeCommands {
                         .executes(c -> god(c, null))
                         .then(Commands.literal("on").executes(c -> god(c, true)))
                         .then(Commands.literal("off").executes(c -> god(c, false))))
+                .then(Commands.literal("nighthunt")
+                        .executes(c -> nightHunt(c, null, 0))
+                        .then(Commands.literal("on").executes(c -> nightHunt(c, true, 0)))
+                        .then(Commands.literal("off").executes(c -> nightHunt(c, false, 0)))
+                        .then(Commands.literal("now")
+                                .executes(c -> nightHuntNow(c, 0))
+                                .then(Commands.argument("stage", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 8))
+                                        .executes(c -> nightHuntNow(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "stage"))))))
                 .then(Commands.literal("kill").executes(SlenderModeCommands::kill))
                 .then(Commands.literal("watch")
                         .executes(c -> watch(c, null))
@@ -81,6 +89,24 @@ public final class SlenderModeCommands {
             SlenderPages.ensureSlenderman(player);     // he has to exist to watch
         }
         c.getSource().sendSuccess(Component.literal("Режим смотрителя: " + (on ? "ВКЛ (он наблюдает издалека)" : "ВЫКЛ")), false);
+        return 1;
+    }
+
+    private static int nightHunt(CommandContext<CommandSourceStack> c, Boolean value, int unused) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (value != null) SlenderNightHunt.setOn(player, value);
+        c.getSource().sendSuccess(Component.literal(SlenderNightHunt.status(player)), false);
+        return 1;
+    }
+
+    private static int nightHuntNow(CommandContext<CommandSourceStack> c, int stage) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        String error = SlenderNightHunt.forceStart(player, stage);
+        if (error != null) {
+            c.getSource().sendFailure(Component.literal(error));
+            return 0;
+        }
+        c.getSource().sendSuccess(Component.literal("Ночная охота началась (тест)"), false);
         return 1;
     }
 

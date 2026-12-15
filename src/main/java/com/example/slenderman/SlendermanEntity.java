@@ -720,14 +720,18 @@ public class SlendermanEntity extends PathfinderMob {
         // the wide cone: he moves ONLY when the player has not had him anywhere near the screen for a few ticks
         this.wideUnseen = this.isSeenBy(player, WIDE_SEEN_COS) ? 0 : this.wideUnseen + 1;
 
+        // night hunt (SlenderNightHunt): > 0 while a hunt runs; it replaces the watch and the passive mode
+        final int hunt = SlenderNightHunt.stage(player);
+        this.huntStep(player, hunt);
+
         // watcher mode: he only watches from far away, nothing else
-        if (SlenderModes.isWatch(player)) {
+        if (hunt <= 0 && SlenderModes.isWatch(player)) {
             this.wakeForWatch();
             this.runWatcher(player, seen, dist);
             return;
         }
         // no pages and no watch: passive (no chase, no scream) until a page is taken
-        if (PASSIVE_WITHOUT_PAGES && !this.testSpawn && SlenderPages.get(player) <= 0) {
+        if (PASSIVE_WITHOUT_PAGES && !this.testSpawn && hunt <= 0 && SlenderPages.get(player) <= 0) {
             this.runPassive(player);
             return;
         }
@@ -1291,7 +1295,36 @@ public class SlendermanEntity extends PathfinderMob {
             this.seenCount = 0;
             this.angry = false;
         }
-        this.stage = Mth.clamp(this.timedPages(player, pages), 1, SlenderPages.TOTAL);
+        int huntStage = pages <= 0 ? SlenderNightHunt.stage(player) : 0;
+        this.stage = huntStage > 0 ? huntStage : Mth.clamp(this.timedPages(player, pages), 1, SlenderPages.TOTAL);
+    }
+
+    // ------------------------------------------------------------------ night hunt (SlenderNightHunt)
+    /** true while he is in a night hunt (to notice its start and its pause/end). */
+    private boolean huntOn = false;
+    /** how he must appear next: 0 = not a hunt appearance, 1 = normal (any point of the circle), 2 = angry (in front of the face). */
+    private int huntWake = 0;
+
+    /** the start of a hunt: he goes away silently and comes back after a second; a pause: he vanishes with the teleport cue. */
+    private void huntStep(Player player, int hunt) {
+        if (hunt > 0 && !this.huntOn) {
+            this.huntOn = true;
+            this.huntWake = SlenderNightHunt.character(player);
+            if (!this.passive) {                    // he was somewhere in view (a watch): away without a sound
+                this.standStill();
+                this.parkFarAway(player);
+                this.setInvisible(true);
+            }
+            this.passive = false;
+            this.vanished = true;
+            this.vanishTicks = 20;
+            this.wakeAppear = false;
+            this.watchPlaced = false;
+        } else if (hunt <= 0 && this.huntOn) {
+            this.huntOn = false;
+            this.huntWake = 0;
+            if (SlenderNightHunt.consumeCue(player) && !this.isInvisible()) this.signalTeleport();
+        }
     }
 
     /** the finale of the 8th page (SlenderFinale) switches this on: he is placed by the finale, shows the tentacles and kills nobody. */
@@ -2133,6 +2166,21 @@ public class SlendermanEntity extends PathfinderMob {
 
     /** he comes back from the vanish with a teleport (far, mid or critically close in front of the player). */
     private void reappear(Player player) {
+        if (this.huntWake != 0) {                   // a night hunt: normal (the distance of the stage) or angry (in front of the face)
+            int kind = this.huntWake;
+            this.huntWake = 0;
+            boolean ok = this.teleportNear(player, kind == 2 ? TeleportKind.PUNISH : TeleportKind.ANY)
+                    || this.teleportNear(player, TeleportKind.FAR) || this.teleportNear(player, TeleportKind.WATCH);
+            if (ok) {
+                SlenderNightHunt.onAppeared(player);
+            } else {                                // no free spot: try again in two seconds
+                this.huntWake = kind;
+                this.vanished = true;
+                this.vanishTicks = 40;
+                this.setInvisible(true);
+            }
+            return;
+        }
         if (this.wakeAppear) {
             this.wakeAppear = false;
             if (SlenderPages.get(player) <= 1 && this.teleportNear(player, TeleportKind.ANY)) return;

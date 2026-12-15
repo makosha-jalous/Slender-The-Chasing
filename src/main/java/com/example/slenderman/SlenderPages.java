@@ -28,6 +28,7 @@ public final class SlenderPages {
         int count = Math.min(TOTAL, get(player) + 1);
         SlenderModes.clearAutoWatch(player);      // the hunt begins: the automatic watch is over
         player.getPersistentData().putInt(KEY, count);
+        if (count == 1) SlenderNightHunt.onFirstPage(player);
         // the clock of the time stages (+1 stage every 5 minutes) starts with the FIRST page of this life
         if (count == 1 || !player.getPersistentData().contains(SlendermanEntity.FIRST_PAGE_KEY)) {
             player.getPersistentData().putLong(SlendermanEntity.FIRST_PAGE_KEY, player.level.getGameTime());
@@ -77,6 +78,7 @@ public final class SlenderPages {
 
     /** a new life: no pages, no sanity loss (the client is told one second later by PageSyncEvents). */
     public static void clearForNewLife(Player player) {
+        SlenderNightHunt.onNewLife(player);
         player.getPersistentData().putInt(KEY, 0);
         player.getPersistentData().remove(SlendermanEntity.FIRST_PAGE_KEY);
         SlenderSanity.reset(player);
