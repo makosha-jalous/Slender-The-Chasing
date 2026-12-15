@@ -187,6 +187,9 @@ public class SlendermanEntity extends PathfinderMob {
     private static final double ORIGINAL_WALK_SCALE = 1.0D;
     /** pages 2-7: his walking speed, blocks per second (the same on all of these pages; only while he is not seen). */
     private static final double FIXED_WALK_BPS = 2.0D;
+    /** page 7: closer than this (blocks) he matches the walking speed of the player; farther than MATCH_CLOSE he is 15 % faster to close the gap. */
+    private static final double MATCH_RANGE = 6.0D;
+    private static final double MATCH_CLOSE = 2.4D;
     /**
      * Keeping the page distance: when he is farther than the band of the page (BAND_MAX), he walks at least as fast as the player times this
      * (index = pages), so he always manages to come back to his distance; the more pages, the faster than the player he is.
@@ -1586,6 +1589,12 @@ public class SlendermanEntity extends PathfinderMob {
             double playerBps = this.playerSpeed * 20.0D;
             blocksPerSecond = Math.max(blocksPerSecond, playerBps * CATCH_PLAYER_MUL[st])
                     + Math.min(CATCH_GAP_MAX, (dist - BAND_MAX[st]) * CATCH_GAP_BPS);
+        }
+        // PAGE 7: while the player WALKS (not runs), he keeps up with him from close behind (so the chopped roaming plays while we walk, not only when we stop);
+        // he closes the gap a little faster than the player walks, and next to the player (about 2 blocks) he goes just as fast
+        if (st == 7 && dist <= MATCH_RANGE && this.playerSpeed > 0.01D && this.playerSpeed <= RUN_SPEED) {
+            double playerBps = this.playerSpeed * 20.0D;
+            blocksPerSecond = Math.max(blocksPerSecond, playerBps * (dist > MATCH_CLOSE ? 1.15D : 1.0D));
         }
         blocksPerSecond = Math.min(blocksPerSecond, WALK_BPS_MAX);
         double mul = blocksPerSecond / 20.0D / BLOCKS_PER_TICK_AT_ONE;
