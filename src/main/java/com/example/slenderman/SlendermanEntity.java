@@ -907,12 +907,6 @@ public class SlendermanEntity extends PathfinderMob {
         return this.squeezed ? EntityDimensions.scalable(0.8F, SQUEEZE_HEIGHT) : super.getDimensions(pose);
     }
 
-    /** the model is drawn full size even when the hitbox is small (the render box must not shrink). */
-    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
-        return new net.minecraft.world.phys.AABB(this.getX() - 1.5D, this.getY(), this.getZ() - 1.5D,
-                this.getX() + 1.5D, this.getY() + 4.5D, this.getZ() + 1.5D);
-    }
-
     /** inside: the low hitbox; outside again: the tall one, but only when it fits (he never gets stuck in a ceiling). */
     private void updateSqueeze(Player player) {
         if (this.tickCount % 5 != 0) return;
