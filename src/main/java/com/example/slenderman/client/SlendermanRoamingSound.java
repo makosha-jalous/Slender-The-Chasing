@@ -51,7 +51,7 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
      * than CHOP_RANGE, and is not in view, the sound does not play evenly: every step takes him in and out of the zone where it is heard, so it comes
      * in short bursts (about 60 ms, one tick) with random pauses (3-8 ticks), roughly 2-4 times a second. It is the same endless track, only cut into pieces.
      */
-    private static final double CHOP_RANGE = 4.5D;
+    private static final double CHOP_RANGE = 2.1D;
     private static final int CHOP_ON_TICKS = 1;
     private static final int CHOP_OFF_MIN_TICKS = 3;
     private static final int CHOP_OFF_RANDOM_TICKS = 6;
