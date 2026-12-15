@@ -715,6 +715,7 @@ public class SlendermanEntity extends PathfinderMob {
             this.demoWalkStep(player);
             return;
         }
+        this.updateSqueeze(player);
         boolean seen = this.isSeenBy(player);
         double dist = this.distanceTo(player);
         // the wide cone: he moves ONLY when the player has not had him anywhere near the screen for a few ticks
@@ -896,6 +897,39 @@ public class SlendermanEntity extends PathfinderMob {
         }
     }
 
+    // ---- walking through low passages (arches, 2-block corridors) instead of hops ----
+    /** true = inside a structure: the hitbox (not the model!) is only SQUEEZE_HEIGHT high, so the path finder finds 2-block ways and he really walks through them. */
+    private boolean squeezed = false;
+    private static final float SQUEEZE_HEIGHT = 1.9F;
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return this.squeezed ? EntityDimensions.scalable(0.8F, SQUEEZE_HEIGHT) : super.getDimensions(pose);
+    }
+
+    /** the model is drawn full size even when the hitbox is small (the render box must not shrink). */
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return new net.minecraft.world.phys.AABB(this.getX() - 1.5D, this.getY(), this.getZ() - 1.5D,
+                this.getX() + 1.5D, this.getY() + 4.5D, this.getZ() + 1.5D);
+    }
+
+    /** inside: the low hitbox; outside again: the tall one, but only when it fits (he never gets stuck in a ceiling). */
+    private void updateSqueeze(Player player) {
+        if (this.tickCount % 5 != 0) return;
+        boolean want = this.indoorsNow(player);
+        if (want && !this.squeezed) {
+            this.squeezed = true;
+            this.refreshDimensions();
+        } else if (!want && this.squeezed) {
+            net.minecraft.world.phys.AABB tall = new net.minecraft.world.phys.AABB(this.getX() - 0.4D, this.getY(), this.getZ() - 0.4D,
+                    this.getX() + 0.4D, this.getY() + 4.0D, this.getZ() + 0.4D);
+            if (this.level.noCollision(this, tall)) {
+                this.squeezed = false;
+                this.refreshDimensions();
+            }
+        }
+    }
+
     // ---- walking inside structures: a path to the player, followed node by node ----
     private Path indoorPath;
     private int indoorPathTimer, indoorCheckTimer;
@@ -905,8 +939,9 @@ public class SlendermanEntity extends PathfinderMob {
     private boolean indoorsNow(Player player) {
         if (--this.indoorCheckTimer <= 0) {
             this.indoorCheckTimer = 10;
+            double ey = this.squeezed ? this.getY() + 1.5D : this.getEyeY();   // squeezed: the eye (3.7) would be inside the ceiling
             this.indoorCached = this.playerIndoors(player)
-                    || Enclosure.isEnclosed(this.level, this.getX(), this.getEyeY(), this.getZ());
+                    || Enclosure.isEnclosed(this.level, this.getX(), ey, this.getZ());
             if (!this.indoorCached) this.indoorPath = null;
         }
         return this.indoorCached;

@@ -19,6 +19,9 @@ import net.minecraftforge.fml.common.Mod;
 public class PageAudio {
     /** after page 8 the music dies away, 30 ticks = 1.5 seconds (between groups there is NO fade: the switch is instant). */
     private static final int FINAL_FADE_TICKS = 30;
+    /** the music comes out of silence in 2 seconds and dies away to silence in 2 seconds (40 ticks): never a sudden start or stop (a night hunt, the first page, a pause). */
+    private static final int FADE_IN_TICKS = 40;
+    private static final int FADE_OUT_TICKS = 40;
     /** how often (ticks) we check that the loop is really still playing. */
     private static final int WATCHDOG_INTERVAL = 20;
     /** after starting a loop we do not check it for this long (a big file needs a moment to load). */
@@ -58,11 +61,12 @@ public class PageAudio {
         currentGroup = group;
         // the new group starts FIRST, the old one is cut at the same moment: no gap and no fade
         if (group > 0) {
-            startLoop(group);
+            startLoop(group, old == null ? FADE_IN_TICKS : 0);   // from silence: 2 s fade in; from another group: no gap and no fade
         }
         if (old != null) {
             if (pages >= 8 && !com.example.slenderman.SlenderFinale.ENABLED) old.fadeOut(FINAL_FADE_TICKS);
-            else old.halt();   // the 8th page of the new finale: the music of page 7 is cut at once
+            else if (group == 0 && pages < 8) old.fadeOut(FADE_OUT_TICKS);   // no pages (the end of a night hunt, a pause): dies away in 2 s
+            else old.halt();   // the 8th page of the new finale: the music of page 7 is cut at once; a new group replaces the old one at once
         }
     }
 
@@ -74,8 +78,8 @@ public class PageAudio {
         if (old != null) old.halt();
     }
 
-    private static void startLoop(int group) {
-        current = new PageAmbientLoop(SlendermanMod.PAGE_AMBIENTS.get(group - 1).get(), 0);
+    private static void startLoop(int group, int fadeInTicks) {
+        current = new PageAmbientLoop(SlendermanMod.PAGE_AMBIENTS.get(group - 1).get(), fadeInTicks);
         sinceStart = 0;
         Minecraft.getInstance().getSoundManager().play(current);
     }
@@ -97,7 +101,7 @@ public class PageAudio {
         // safety net: if the loop was stopped from outside (/stopsound, sound reload), start it again
         if (sinceStart > WATCHDOG_GRACE && sinceStart % WATCHDOG_INTERVAL == 0
                 && !mc.getSoundManager().isActive(current)) {
-            startLoop(currentGroup);
+            startLoop(currentGroup, 0);
         }
     }
 }
