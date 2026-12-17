@@ -37,12 +37,16 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
     private static final float REST_ELBOW = -0.28F;
 
     // ---- reach (sharp screamer pose, 1 s) ----
-    /** how far the torso bends forward while he reaches (radians, about 17 degrees). */
-    private static final float REACH_LEAN = 0.30F;
+    /** how far the torso bends forward while he reaches (radians, about 31 degrees: a deep bow, as in the original). */
+    private static final float REACH_LEAN = 0.55F;
     /** absolute angle of the right arm: 0 = hanging, -PI/2 = horizontal forward. */
-    private static final float REACH_ARM = -1.5707964F;
-    /** the elbow stays slightly bent while reaching. */
-    private static final float REACH_ELBOW = -0.20F;
+    private static final float REACH_ARM = -1.30F;
+    /** the elbow is bent so the forearm points UP (as in the original: the arm is raised, the elbow is bent upwards). */
+    private static final float REACH_ELBOW = -1.50F;
+    /** the hand hangs forward over the player: the fingertips are above his head (positive = forward / down). */
+    private static final float REACH_HAND = 0.90F;
+    /** the head nods down additionally while he reaches (radians). */
+    private static final float REACH_HEAD_NOD = 0.30F;
     /** the arm turns a bit inwards (towards the player in front of him). */
     private static final float REACH_AIM_IN = -0.15F;
     /** head tilts sideways towards the reaching (right) arm; negative = right side goes down. */
@@ -543,7 +547,7 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
 
         // ---------- head: the turning of the torso is cancelled (it keeps looking where he looked); the hunch goes with the torso ----------
         head.yRot = Mth.clamp(netHeadYaw, -75F, 75F) * DEG - torso.yRot;
-        head.xRot = lookPitch - (torso.xRot - lean);
+        head.xRot = lookPitch - (torso.xRot - lean) + reach * REACH_HEAD_NOD;
         // the waiting tilt and the tilt of the reach are two separate animations (both to his right); the head follows the bigger one
         float idleTilt = entity.getHeadTilt(partial) * IDLE_HEAD_TILT;
         float tiltRad = Math.max(idleTilt, reach * -REACH_HEAD_TILT);
@@ -587,6 +591,7 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
             rightArm.yRot = reach * REACH_AIM_IN;
             rightArm.zRot = Mth.lerp(reach, rightArm.zRot, 0F);
             rightForearm.xRot = Mth.lerp(reach, rightForearm.xRot, REACH_ELBOW);
+            rightHand.xRot = Mth.lerp(reach, rightHand.xRot, REACH_HAND);
             leftArm.xRot -= torso.xRot * 0.9F;
         }
 

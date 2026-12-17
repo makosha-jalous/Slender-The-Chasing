@@ -255,7 +255,7 @@ public class SlendermanEntity extends PathfinderMob {
     public static final int ACTION_LUNGE = 1;
     /** slow bow, played in front of the player like the reach (3 s). */
     public static final int ACTION_PEEK = 2;
-    public static final int LUNGE_TICKS = 60;      // the reach lasts 3 s (the player must see that he really reached out)
+    public static final int LUNGE_TICKS = 40;      // the reach lasts 2 s (was 3 s)
     /**
      * the reach: a SHARP jump into the pose, a slow growth for the rest of the 3 s (LUNGE_TICKS), a sharp jump back to the normal stance.
      * 60 ms is a little more than one game tick (50 ms), so the jump is one tick; the client smooths it between the two ticks.
