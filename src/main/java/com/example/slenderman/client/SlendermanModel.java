@@ -113,6 +113,8 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
     private final ModelPart rightForearm;
     private final ModelPart rightHand;
     private final ModelPart[][] tentacles = new ModelPart[TENTACLES][SEGMENTS];
+    /** the improved Blockbench body (cubes + meshes); when it is loaded it is drawn instead of the cube parts above. */
+    private final CubicBody cubicBody;
 
     public SlendermanModel(ModelPart root) {
         this.root = root;
@@ -136,6 +138,9 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
                 tentacles[i][j] = seg;
             }
         }
+        // the same order as SlenderMesh.RIG_NAMES
+        this.cubicBody = new CubicBody(new ModelPart[]{torso, head, leftArm, leftForearm, leftHand,
+                rightArm, rightForearm, rightHand, leftThigh, leftShin, rightThigh, rightShin});
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -615,6 +620,8 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
                 seg.yRot = 0F;
             }
         }
+        // the improved body follows the angles that were just calculated
+        cubicBody.update();
     }
 
     /** the torso (its rotation carries the tentacles of the mesh in ClassicTentacleLayer). */
@@ -625,6 +632,10 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
     @Override
     public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay,
                                float r, float g, float b, float a) {
+        if (cubicBody.isReady()) {
+            cubicBody.render(pose, buffer, light, overlay, r, g, b, a);
+            return;
+        }
         root.render(pose, buffer, light, overlay, r, g, b, a);
     }
 }
