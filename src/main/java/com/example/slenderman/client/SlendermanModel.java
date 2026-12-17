@@ -40,11 +40,15 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
     /** how far the torso bends forward while he reaches (radians, about 31 degrees: a deep bow, as in the original). */
     private static final float REACH_LEAN = 0.55F;
     /** absolute angle of the right arm: 0 = hanging, -PI/2 = horizontal forward. */
-    private static final float REACH_ARM = -1.30F;
+    private static final float REACH_ARM = -0.75F;
     /** the elbow is bent so the forearm points UP (as in the original: the arm is raised, the elbow is bent upwards). */
-    private static final float REACH_ELBOW = -1.50F;
+    private static final float REACH_ELBOW = -1.90F;
     /** the hand hangs forward over the player: the fingertips are above his head (positive = forward / down). */
-    private static final float REACH_HAND = 0.90F;
+    private static final float REACH_HAND = 0.70F;
+    /** the right arm also goes out to his right side (absolute angle from the body line, radians, about 43 degrees; as in the original). */
+    private static final float REACH_ARM_OUT = 0.75F;
+    /** the whole torso leans a little to his right (towards the raised arm), as in the original (negative = to his right). */
+    private static final float REACH_SIDE_LEAN = -0.17F;
     /** the head nods down additionally while he reaches (radians). */
     private static final float REACH_HEAD_NOD = 0.30F;
     /** the arm turns a bit inwards (towards the player in front of him). */
@@ -543,7 +547,7 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
         // ---------- torso: dead still when standing, bends forward for reach / bow, hunched and turning while he walks ----------
         torso.xRot = reach * REACH_LEAN + bow * BOW_LEAN + lean;
         torso.yRot = s * WALK_TORSO_YAW;
-        torso.zRot = 0F;
+        torso.zRot = reach * REACH_SIDE_LEAN;
 
         // ---------- head: the turning of the torso is cancelled (it keeps looking where he looked); the hunch goes with the torso ----------
         head.yRot = Mth.clamp(netHeadYaw, -75F, 75F) * DEG - torso.yRot;
@@ -566,8 +570,8 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
         rightArm.xRot = -s * WALK_ARM - lean * 0.9F;
         leftArm.yRot = 0F;
         rightArm.yRot = 0F;
-        leftArm.zRot = -0.03F;
-        rightArm.zRot = 0.03F;
+        leftArm.zRot = -0.03F - torso.zRot;     // (the side lean of the torso is cancelled: the arm keeps hanging straight down)
+        rightArm.zRot = 0.03F - torso.zRot;
         // the forearm bends a little forward at the top point of the arm
         float topR = Math.max(0F, sRaw), topL = Math.max(0F, -sRaw);
         leftForearm.xRot = REST_ELBOW - topL * topL * WALK_ELBOW * walk;
@@ -589,7 +593,7 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
             float target = REACH_ARM + down - REACH_LEAN;
             rightArm.xRot = Mth.lerp(reach, rightArm.xRot, target);
             rightArm.yRot = reach * REACH_AIM_IN;
-            rightArm.zRot = Mth.lerp(reach, rightArm.zRot, 0F);
+            rightArm.zRot = Mth.lerp(reach, rightArm.zRot, REACH_ARM_OUT - torso.zRot);
             rightForearm.xRot = Mth.lerp(reach, rightForearm.xRot, REACH_ELBOW);
             rightHand.xRot = Mth.lerp(reach, rightHand.xRot, REACH_HAND);
             leftArm.xRot -= torso.xRot * 0.9F;
