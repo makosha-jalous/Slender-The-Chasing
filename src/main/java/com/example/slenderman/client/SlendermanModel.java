@@ -44,7 +44,9 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
     /** the elbow is bent so the forearm points UP (as in the original: the arm is raised, the elbow is bent upwards). */
     private static final float REACH_ELBOW = -1.90F;
     /** the hand hangs forward over the player: the fingertips are above his head (positive = forward / down). */
-    private static final float REACH_HAND = 0.70F;
+    private static final float REACH_HAND = 0.30F;
+    /** the hand is turned around its own axis (the palm to the player), so it looks like he wants to grab (radians, about 63 degrees). */
+    private static final float REACH_HAND_TWIST = 1.10F;
     /** the right arm also goes out to his right side (absolute angle from the body line, radians, about 43 degrees; as in the original). */
     private static final float REACH_ARM_OUT = 0.75F;
     /** the whole torso leans a little to his right (towards the raised arm), as in the original (negative = to his right). */
@@ -596,6 +598,7 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
             rightArm.zRot = Mth.lerp(reach, rightArm.zRot, REACH_ARM_OUT - torso.zRot);
             rightForearm.xRot = Mth.lerp(reach, rightForearm.xRot, REACH_ELBOW);
             rightHand.xRot = Mth.lerp(reach, rightHand.xRot, REACH_HAND);
+            rightHand.yRot = reach * REACH_HAND_TWIST;
             leftArm.xRot -= torso.xRot * 0.9F;
         }
 
