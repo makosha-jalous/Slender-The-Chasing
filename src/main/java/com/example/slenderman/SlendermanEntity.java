@@ -71,6 +71,15 @@ public class SlendermanEntity extends PathfinderMob {
     public static boolean autoTeleport = true;
 
     private static final double SEEN_COS = 0.55D;
+    /**
+     * The picture of the camera (like Unity's renderer.isVisible in the original): a RECTANGLE, not a round cone.
+     * Half of the vertical field of view in degrees (Minecraft's FOV 70 = 35; a little wider here, so that nothing on the screen is missed)
+     * and the screen shape (16:9). The horizontal half-angle comes out of these two (about 56 degrees).
+     */
+    private static final double VIEW_HALF_V_DEG = 40.0D;
+    private static final double VIEW_ASPECT = 16.0D / 9.0D;
+    private static final double VIEW_TAN_V = Math.tan(Math.toRadians(VIEW_HALF_V_DEG));
+    private static final double VIEW_TAN_H = VIEW_TAN_V * VIEW_ASPECT;
 
     // ---- creeping: while nobody looks at him he jumps closer ----
     /** ticks the client hides him after a teleport (disappear -> appear, no flying). */
@@ -2257,8 +2266,32 @@ public class SlendermanEntity extends PathfinderMob {
         return flatLook.normalize().dot(toMe.normalize()) > 0.3D;
     }
 
+    /**
+     * "Seen" as in the original (AIBaseScript.isHidden): he is inside the picture of the camera (a rectangle by the field of view)
+     * AND there is a clear line: from the player's eye to one of his points (the cone test of the original), or from him to the player (CanSeePlayer).
+     */
     private boolean isSeenBy(Player player) {
-        return this.isSeenBy(player, SEEN_COS);
+        Vec3 eye = player.getEyePosition();
+        Vec3 fwd = player.getViewVector(1.0F).normalize();
+        // the camera's right and up (the roll is never used)
+        Vec3 right = fwd.cross(new Vec3(0.0D, 1.0D, 0.0D));
+        if (right.lengthSqr() < 1.0E-6D) return this.isSeenBy(player, SEEN_COS);   // looking straight up or down
+        right = right.normalize();
+        Vec3 up = right.cross(fwd).normalize();
+        Boolean bodyLine = null;                                                    // CanSeePlayer, asked only when needed
+        for (double h : new double[]{3.6D, 2.6D, 1.4D, 0.4D}) {
+            Vec3 p = new Vec3(this.getX(), this.getY() + h, this.getZ());
+            Vec3 to = p.subtract(eye);
+            double f = to.dot(fwd);
+            if (to.lengthSqr() < 0.25D) return true;
+            if (f <= 0.05D) continue;                                               // behind the camera
+            if (Math.abs(to.dot(right)) > f * VIEW_TAN_H || Math.abs(to.dot(up)) > f * VIEW_TAN_V) continue;   // outside of the picture
+            BlockHitResult hit = this.level.clip(new ClipContext(eye, p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(p) < 0.25D) return true;
+            if (bodyLine == null) bodyLine = this.hasClearLine(player);
+            if (bodyLine) return true;
+        }
+        return false;
     }
 
     private boolean isSeenBy(Player player, double minCos) {
