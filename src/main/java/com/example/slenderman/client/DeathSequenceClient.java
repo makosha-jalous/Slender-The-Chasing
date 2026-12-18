@@ -88,14 +88,14 @@ public final class DeathSequenceClient {
     // ---- portrait ----
     /** size of the portrait: pixels per block (as a share of the screen height) and where the top of his head is (share of the height). */
     private static final float PORTRAIT_SCALE = 1.00F;
-    private static final float PORTRAIT_TOP = 0.15F;
+    private static final float PORTRAIT_TOP = -0.11F;   // was 0.15: the top of the head is at the very top edge of the screen, the chin at about half (as in the original video)
     /** where the glow and the dark spot of the face sit (share of the height) and the size of the face spot. */
-    private static final float PORTRAIT_GLOW_Y = 0.45F;
+    private static final float PORTRAIT_GLOW_Y = 0.40F;
     private static final float FACE_RX = 0.22F, FACE_RY = 0.30F;
     /** how dark the model is (colour multiplier): the clothes can barely be seen. */
     private static final float MODEL_DARK = 1.00F;     // the skin of the death scene is painted dark already: no extra darkening
     /** the glow behind him is 70 % darker than before (brightness x 0.30). */
-    private static final float GLOW_DIM = 0.50F;
+    private static final float GLOW_DIM = 0.22F;     // measured on the video of the original: next to the head the picture is only about 5 % bright
     /** strength of the bending of the picture (share of the screen height). */
     private static final float WARP_STRENGTH = 0.055F;
     private static final Random FX_RND = new Random();
@@ -663,7 +663,9 @@ public final class DeathSequenceClient {
     private static void drawPortrait(PoseStack ps, int w, int h) {
         float cx = w * 0.5F;
         float cy = h * PORTRAIT_GLOW_Y;
-        drawGlow(ps, cx, cy, h * 0.60F, h * 0.55F, 0.46F * glowFlick * GLOW_DIM, 0.40F, 0.48F, 0.20F);
+        // the background of the original: almost black, very slightly grey (about 3 %), a cool teal-grey glow (about 5.5 %) beside the head
+        GuiComponent.fill(ps, 0, 0, w, h, 0xFF070707);
+        drawGlow(ps, cx, cy, h * 0.60F, h * 0.55F, 0.46F * glowFlick * GLOW_DIM, 0.45F, 0.62F, 0.64F);
         if (killer == null) return;
         try {
             int scale = Math.round(h * PORTRAIT_SCALE);
@@ -682,7 +684,7 @@ public final class DeathSequenceClient {
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         }
         // (no dark shadow over the face any more: it is painted on the skin of the death scene)
-        drawGlow(ps, cx, h * (PORTRAIT_GLOW_Y + 0.36F), h * 0.50F, h * 0.16F, 0.20F * glowFlick * GLOW_DIM, 0.55F, 0.62F, 0.40F);
+        drawGlow(ps, cx, h * (PORTRAIT_GLOW_Y + 0.36F), h * 0.50F, h * 0.16F, 0.20F * glowFlick * GLOW_DIM, 0.50F, 0.62F, 0.62F);
     }
 
     /**
