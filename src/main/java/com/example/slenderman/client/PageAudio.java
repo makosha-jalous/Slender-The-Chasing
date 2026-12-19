@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.Mod;
 public class PageAudio {
     /** after page 8 the music dies away, 30 ticks = 1.5 seconds (between groups there is NO fade: the switch is instant). */
     private static final int FINAL_FADE_TICKS = 30;
-    /** the music comes out of silence in 2 seconds and dies away to silence in 2 seconds (40 ticks): never a sudden start or stop (a night hunt, the first page, a pause). */
+    /** the music comes out of silence in 2 seconds and dies away to silence in 2 seconds (40 ticks): never a sudden start or stop (a night hunt, a pause); taking the first page starts the music at once. */
     private static final int FADE_IN_TICKS = 40;
     private static final int FADE_OUT_TICKS = 40;
     /** how often (ticks) we check that the loop is really still playing. */
@@ -61,7 +61,7 @@ public class PageAudio {
         currentGroup = group;
         // the new group starts FIRST, the old one is cut at the same moment: no gap and no fade
         if (group > 0) {
-            startLoop(group, old == null ? FADE_IN_TICKS : 0);   // from silence: 2 s fade in; from another group: no gap and no fade
+            startLoop(group, (old == null && !pickup) ? FADE_IN_TICKS : 0);   // taking a page: starts AT ONCE; the soft 2 s fade-in only for a night hunt / sync; another group: no gap, no fade
         }
         if (old != null) {
             if (pages >= 8 && !com.example.slenderman.SlenderFinale.ENABLED) old.fadeOut(FINAL_FADE_TICKS);
