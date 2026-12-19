@@ -78,7 +78,8 @@ public final class OriginalHeatDistortion {
     private static final float MASK_FRONT = 1.5F;          // blocks in front of him: only used for "is it hidden by blocks"
     // how the effect grows when he comes closer: far = mostly the bending of the picture, near = also the flashes of brightness and contrast
     private static final float RAMP_FAR = 30.0F;           // blocks: from here the brightness / contrast / white blocks start to grow
-    private static final float RAMP_NEAR = 5.0F;           // blocks: from here they are at full strength
+    private static final float RAMP_NEAR = 3.0F;           // blocks: from here the effect is at full strength (the brightness too)
+    private static final float BRIGHT_FAR = 20.0F;         // blocks: the flashes of brightness / contrast start here (smooth fade in; the bending and the ghost start from RAMP_FAR as before)
     private static final float FAR_WARP = 0.55F;           // the bending far away (share of the full bending)
     private static final float FAR_MIX = 0.60F;            // how strongly the bent copy lies over the picture far away
     /** true = drawn at the very end of the interface (the hand and everything on the screen bends, the camera frame too); false = before the interface. */
@@ -373,7 +374,8 @@ public final class OriginalHeatDistortion {
         k = k * k * (3F - 2F * k);
         float warp = Mth.lerp(k, FAR_WARP, 1.0F);
         float mix = Mth.lerp(k, FAR_MIX, MASK_MIX);
-        float gainK = k * k;                                       // the brightness comes late, close to him
+        float bk = Mth.clamp((BRIGHT_FAR - dist) / (BRIGHT_FAR - RAMP_NEAR), 0F, 1F);
+        float gainK = bk * bk * (3F - 2F * bk);                    // brightness: smooth fade in from BRIGHT_FAR, full at RAMP_NEAR, smooth fade out when he is farther
         float bright = 1.0F + (MASK_BRIGHT_R - 1.0F) * gainK, brightG = 1.0F + (MASK_BRIGHT_G - 1.0F) * gainK, brightB = 1.0F + (MASK_BRIGHT_B - 1.0F) * gainK;
         float contrast = 1.0F + (MASK_CONTRAST - 1.0F) * gainK;
 

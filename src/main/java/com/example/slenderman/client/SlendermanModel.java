@@ -589,6 +589,15 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
         rightForearm.xRot = REST_ELBOW - topR * topR * WALK_ELBOW * walk;
         leftHand.xRot = 0F;
         rightHand.xRot = 0F;
+        // the twist of the reach must not stay after the animation (it was only set inside the reach block): every turn of the hands is reset here
+        leftHand.yRot = 0F;
+        rightHand.yRot = 0F;
+        leftHand.zRot = 0F;
+        rightHand.zRot = 0F;
+        leftForearm.yRot = 0F;
+        rightForearm.yRot = 0F;
+        leftForearm.zRot = 0F;
+        rightForearm.zRot = 0F;
 
         if (bow > 0F) {
             // arms keep hanging straight down while the torso bows
