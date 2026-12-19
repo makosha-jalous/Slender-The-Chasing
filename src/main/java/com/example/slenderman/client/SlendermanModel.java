@@ -34,7 +34,7 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
 
     // ---- resting pose ----
     /** elbows are slightly bent when he just stands (radians, about 16 degrees). */
-    private static final float REST_ELBOW = -0.28F;
+    private static final float REST_ELBOW = 0.0F;
 
     // ---- reach (sharp screamer pose, 1 s) ----
     /** how far the torso bends forward while he reaches (radians, about 31 degrees: a deep bow, as in the original). */
@@ -581,8 +581,8 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
         rightArm.xRot = -s * WALK_ARM - lean * 0.9F;
         leftArm.yRot = 0F;
         rightArm.yRot = 0F;
-        leftArm.zRot = -0.03F - torso.zRot;     // (the side lean of the torso is cancelled: the arm keeps hanging straight down)
-        rightArm.zRot = 0.03F - torso.zRot;
+        leftArm.zRot = -torso.zRot;     // (the side lean of the torso is cancelled: the arm keeps hanging straight down)
+        rightArm.zRot = -torso.zRot;
         // the forearm bends a little forward at the top point of the arm
         float topR = Math.max(0F, sRaw), topL = Math.max(0F, -sRaw);
         leftForearm.xRot = REST_ELBOW - topL * topL * WALK_ELBOW * walk;
