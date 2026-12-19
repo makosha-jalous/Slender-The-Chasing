@@ -526,8 +526,17 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
     @Override
     public void setupAnim(SlendermanEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
+        // the portrait of the death: a fixed pose, straight from the front, no matter what he does in the world (no walk, no reach,
+        // no bow, no head tilt, no turn of the head)
+        final boolean portrait = DeathSequenceClient.isPortrait();
+        if (portrait) {
+            limbSwing = 0F;
+            limbSwingAmount = 0F;
+            netHeadYaw = 0F;
+            headPitch = 0F;
+        }
         float partial = ageInTicks - entity.tickCount;
-        int action = entity.getAction();
+        int action = portrait ? SlendermanEntity.ACTION_NONE : entity.getAction();
         // 0..1: the sharp "arm over the player's head" screamer pose
         float reach = action == SlendermanEntity.ACTION_LUNGE ? entity.getProgress(partial) : 0F;
         // 0..1: slow bow with a sideways head tilt
@@ -540,7 +549,7 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
         // ---------- the walk (only while he really walks; fades in and out in 300 ms, zero when he stands or acts) ----------
         // One full cycle = 2.6 s (1.3 s per step, small swings like the reference video): the torso turns to his right and the RIGHT arm comes forward while the LEFT leg steps,
         // 500 ms the torso turns to his left and the LEFT arm comes forward while the RIGHT leg steps. The head does not move with the torso.
-        float walk = entity.getWalkAnim(partial) * (1F - Math.max(reach, bow));
+        float walk = portrait ? 0F : entity.getWalkAnim(partial) * (1F - Math.max(reach, bow));
         float ph = ageInTicks * (Mth.PI / 26F);                   // 52 ticks = 2.6 s = one full cycle (as in the reference video: slow, small swings)
         float sRaw = Mth.sin(ph);
         float s = sRaw * walk;                                    // + = torso right and right arm forward, - = torso left and left arm forward
@@ -555,7 +564,7 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
         head.yRot = Mth.clamp(netHeadYaw, -75F, 75F) * DEG - torso.yRot;
         head.xRot = lookPitch - (torso.xRot - lean) + reach * REACH_HEAD_NOD;
         // the waiting tilt and the tilt of the reach are two separate animations (both to his right); the head follows the bigger one
-        float idleTilt = entity.getHeadTilt(partial) * IDLE_HEAD_TILT;
+        float idleTilt = portrait ? 0F : entity.getHeadTilt(partial) * IDLE_HEAD_TILT;
         float tiltRad = Math.max(idleTilt, reach * -REACH_HEAD_TILT);
         head.zRot = -tiltRad + bow * side * BOW_HEAD_TILT;
 
