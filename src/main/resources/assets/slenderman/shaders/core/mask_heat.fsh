@@ -64,8 +64,9 @@ void main() {
     vec2 uv = clamp(gl_FragCoord.xy / ScreenSize + bend + columns + slab, vec2(0.001), vec2(0.999));
     vec3 c = texture(Sampler0, uv).rgb * Gain.rgb;
 
-    // some slabs burn out completely (the white blocks)
-    c *= 1.0 + 0.9 * Ramp.x * slabOn * step(0.78 - 0.25 * Ramp.x, r2);
+    // the burn-out of the old white blocks
+    // (the grading of the burnt strips is now over the WHOLE film, so there are no light strips any more: the film is one even colour)
+    c *= 1.0 + 0.9 * Ramp.x;
 
     // 3. harder picture: dark stays dark, light burns out
     c = clamp((c - 0.30) * Gain.w + 0.30, 0.0, 1.0);
