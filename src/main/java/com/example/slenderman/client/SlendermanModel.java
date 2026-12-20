@@ -38,38 +38,38 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
 
     // ---- reach (sharp screamer pose, 1 s) ----
     /** how far the torso bends forward while he reaches (radians, about 31 degrees: a deep bow, as in the original). */
-    private static final float REACH_LEAN = 0.55F;
+    private static final float REACH_LEAN = 0.42F;
     /** absolute angle of the right arm: 0 = hanging, -PI/2 = horizontal forward. */
-    private static final float REACH_ARM = -0.75F;
+    private static final float REACH_ARM = -1.00F;
     /** the elbow is bent so the forearm points UP (as in the original: the arm is raised, the elbow is bent upwards). */
-    private static final float REACH_ELBOW = -1.90F;
+    private static final float REACH_ELBOW = -1.30F;
     /** the hand hangs forward over the player: the fingertips are above his head (positive = forward / down). */
-    private static final float REACH_HAND = 0.30F;
+    private static final float REACH_HAND = -0.10F;
     /** the hand is turned around its own axis (the palm to the player), so it looks like he wants to grab (radians, about 63 degrees). */
-    private static final float REACH_HAND_TWIST = 1.10F;
+    private static final float REACH_HAND_TWIST = -1.48F;
     /** the right arm also goes out to his right side (absolute angle from the body line, radians, about 43 degrees; as in the original). */
-    private static final float REACH_ARM_OUT = 0.75F;
+    private static final float REACH_ARM_OUT = 0.39F;
     /** the whole torso leans a little to his right (towards the raised arm), as in the original (negative = to his right). */
-    private static final float REACH_SIDE_LEAN = -0.17F;
+    private static final float REACH_SIDE_LEAN = -0.02F;
     /** the head nods down additionally while he reaches (radians). */
-    private static final float REACH_HEAD_NOD = 0.30F;
+    private static final float REACH_HEAD_NOD = -0.14F;
     /** the arm turns a bit inwards (towards the player in front of him). */
-    private static final float REACH_AIM_IN = -0.15F;
+    private static final float REACH_AIM_IN = 0.06F;
     /** head tilts sideways towards the reaching (right) arm; negative = right side goes down. */
-    private static final float REACH_HEAD_TILT = -0.30F;
+    private static final float REACH_HEAD_TILT = -0.36F;
 
     // ---- the walk (the amplitudes are taken from the reference video: slow, the arms hang and swing a little, the knee lifts, the torso is hunched) ----
     /** torso + head lean forward (radians, ~12 degrees). */
-    private static final float WALK_LEAN = 0.21F;
+    private static final float WALK_LEAN = 0.09F;
     /** the torso turns this far to each side (radians, ~16 degrees). */
-    private static final float WALK_TORSO_YAW = 0.10F;
+    private static final float WALK_TORSO_YAW = 0.04F;
     /** the arms swing this far (radians, ~34 degrees). */
-    private static final float WALK_ARM = 0.22F;
+    private static final float WALK_ARM = 0.35F;
     /** the extra bend of the forearm at the top of the swing (radians). */
-    private static final float WALK_ELBOW = 0.18F;
+    private static final float WALK_ELBOW = 0.46F;
     /** the thigh goes this far forward / back (radians, ~26 degrees) and the knee bends this much at most (radians, ~52 degrees). */
-    private static final float WALK_STEP = 0.30F;
-    private static final float WALK_KNEE = 0.75F;
+    private static final float WALK_STEP = 0.35F;
+    private static final float WALK_KNEE = 0.90F;
 
     /** how far FORWARD the thigh is (+ forward) at this phase of the leg: the first half = the step (back to forward), the second = straight, going back. */
     private static float legSwing(float phase) {
@@ -91,12 +91,16 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
         return h < Mth.PI ? WALK_KNEE * Mth.sin(h) : 0F;
     }
 
+    /** phase shift of the legs against the arms: the LEFT leg is forward at the moment the RIGHT arm is forward (and the other way round). If you see
+     *  the arm and the leg of the SAME side together, change the sign (-PI / 2). */
+    private static final float LEG_PHASE = Mth.PI / 2F;
+
     /** the head tilt of the waiting mode (radians, about 12 degrees, to his right side). */
     private static final float IDLE_HEAD_TILT = 0.22F;
 
     // ---- bow (slow, 3 s) ----
-    private static final float BOW_LEAN = 0.40F;
-    private static final float BOW_HEAD_TILT = 0.28F;
+    private static final float BOW_LEAN = 0.56F;
+    private static final float BOW_HEAD_TILT = 0.44F;
 
     // ---- tentacles: 6 pieces, every one is a chain of 8 short tapering segments, so it bends smoothly like a snake ----
     private static final int TENTACLES = 6;
@@ -569,11 +573,12 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
         head.zRot = -tiltRad + bow * side * BOW_HEAD_TILT;
 
         // ---------- legs: a step = the knee bends and the leg goes forward (500 ms), then it is straight and goes back (500 ms) ----------
-        float swingL = legSwing(ph) * walk, swingR = legSwing(ph + Mth.PI) * walk;
+        float legPh = ph + LEG_PHASE;
+        float swingL = legSwing(legPh) * walk, swingR = legSwing(legPh + Mth.PI) * walk;
         leftThigh.xRot = -swingL;
         rightThigh.xRot = -swingR;
-        leftShin.xRot = legKnee(ph) * walk;
-        rightShin.xRot = legKnee(ph + Mth.PI) * walk;
+        leftShin.xRot = legKnee(legPh) * walk;
+        rightShin.xRot = legKnee(legPh + Mth.PI) * walk;
 
         // ---------- arms: they hang down (against the hunch), the one on the side of the turn comes forward and goes back ----------
         // (they sit on the torso, so they turn together with it around the vertical axis)
@@ -650,6 +655,14 @@ public class SlendermanModel extends EntityModel<SlendermanEntity> {
                 seg.yRot = 0F;
             }
         }
+        // hand-made corrections (radians, added at the end); they grow with the animation, so the calm standing pose is NOT changed
+        float act = Math.max(reach, Math.max(bow, walk));
+        head.xRot += 0.22F * act;
+        head.yRot += -0.13F * reach;
+        head.zRot += -0.04F * reach;
+        rightHand.xRot += 0.04F * reach;
+        rightHand.yRot += -0.08F * reach;
+        rightHand.zRot += -0.08F * reach;
         // the improved body follows the angles that were just calculated
         cubicBody.update();
     }
