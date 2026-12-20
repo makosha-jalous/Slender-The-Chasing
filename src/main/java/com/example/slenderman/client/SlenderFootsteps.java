@@ -66,6 +66,12 @@ public class SlenderFootsteps {
         play(mc, STEP, ground ? vol * GROUND_STEP_BOOST : vol);
     }
 
+    /** true for the surfaces that keep their vanilla step (used by the echo). */
+    public static boolean keepsVanilla(String path) {
+        for (String k : KEEP_VANILLA) if (path.contains(k)) return true;
+        return false;
+    }
+
     private static void play(Minecraft mc, SoundEvent ev, float vol) {
         mc.getSoundManager().play(new SimpleSoundInstance(ev.getLocation(), SoundSource.PLAYERS, vol, 1.0F,
                 RandomSource.create(), false, 0, SoundInstance.Attenuation.NONE,
