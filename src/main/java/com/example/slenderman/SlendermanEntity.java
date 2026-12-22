@@ -148,12 +148,42 @@ public class SlendermanEntity extends PathfinderMob {
     // The timed close-in after page 7 has been removed: normal stalking distance is always used.
     /** no teleport ever puts him closer than this to the player (blocks, horizontal): the hitboxes must never touch by a teleport. */
     private static final double TELEPORT_MIN_DIST = 1.1D;
-    /** the distance band he keeps while stalking (blocks), index = pages collected: pages 1-2: 30-35, 3: 13-17, 4: 10-13, 5: 7-9, 6: 5-7, 7: 4-2. */
-    private static final double[] BAND_MIN = {30.0, 30.0, 30.0, 13.0, 10.0,  7.0,  5.0,  2.0,  3.0};
-    private static final double[] BAND_MAX = {35.0, 35.0, 35.0, 17.0, 13.0,  9.0,  7.0,  4.0,  4.0};
     /** the START distance (the page-1 band), kept apart and never changed: the angry teleport takes an eighth of it (as the original's minRangeCache / maxRangeCache). */
     private static final double START_MIN = 30.0D;
     private static final double START_MAX = 35.0D;
+    /**
+     * The distance band he keeps while stalking (blocks), index = pages collected. It is NOT a fixed table any more: it is calculated by the same rule as in the
+     * original (PlayerScript.ProgressChange): after every page the NEAR limit (minrange) comes closer by an equal part of its start value, the FAR limit
+     * (maxrange) comes closer by a smaller part (the original: 1/8 and 1/12 per page), so the band gets narrower and nearer page by page.
+     * Our start values are START_MIN / START_MAX (page 1); the floors (the original has 15 of 80) keep him from going closer than that.
+     */
+    private static final double RANGE_FLOOR_MIN = 2.0D;      // he never keeps closer than this (blocks)
+    private static final double RANGE_FLOOR_MAX = 4.0D;      // the far limit never goes below this
+    private static final double RANGE_MIN_GAP = 2.0D;        // the far limit is always at least this much farther than the near one
+    private static final double RANGE_MAX_SLOWER = 1.5D;     // the far limit comes closer 1.5 times slower than the near one (the original: 8 : 12)
+    private static final double RANGE_CLOSING_POWER = 1.0D;  // 1 = evenly like the original; more than 1 = he stays far longer and comes close at the end; less than 1 = closer sooner
+    private static final double[] BAND_MIN = buildBandMin();
+    private static final double[] BAND_MAX = buildBandMax();
+
+    private static double closing(int st, double slower) {
+        double t = Mth.clamp((st - 1) / ((double) (SlenderPages.TOTAL - 1) * slower), 0.0D, 1.0D);
+        return 1.0D - Math.pow(t, RANGE_CLOSING_POWER);
+    }
+
+    private static double[] buildBandMin() {
+        double[] a = new double[SlenderPages.TOTAL + 1];
+        for (int st = 0; st <= SlenderPages.TOTAL; st++) a[st] = Math.max(RANGE_FLOOR_MIN, START_MIN * closing(Math.max(st, 1), 1.0D));
+        return a;
+    }
+
+    private static double[] buildBandMax() {
+        double[] a = new double[SlenderPages.TOTAL + 1];
+        for (int st = 0; st <= SlenderPages.TOTAL; st++) {
+            double min = Math.max(RANGE_FLOOR_MIN, START_MIN * closing(Math.max(st, 1), 1.0D));
+            a[st] = Math.max(Math.max(RANGE_FLOOR_MAX, min + RANGE_MIN_GAP), START_MAX * closing(Math.max(st, 1), RANGE_MAX_SLOWER));
+        }
+        return a;
+    }
     private static final int REPOSITION_TICKS = 80;
     private static final double REPOSITION_STEP = 12.0D;
 
