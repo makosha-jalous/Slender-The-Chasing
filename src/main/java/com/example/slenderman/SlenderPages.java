@@ -35,6 +35,7 @@ public final class SlenderPages {
         }
         SlenderNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new PagesCollectedMessage(count));
         // the 8th page: the NEW finale (sanity 0 at once, he is gone, a calm) - the old per-entity finale is not used then
+        if (count >= TOTAL) ForestSystem.onEscape(player);       // the Slender forest lets him go and hangs new pages
         if (count >= TOTAL && SlenderFinale.ENABLED) {
             SlenderFinale.start(player);
             return;

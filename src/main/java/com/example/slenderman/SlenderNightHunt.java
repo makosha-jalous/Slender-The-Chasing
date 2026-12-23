@@ -1,5 +1,6 @@
 package com.example.slenderman;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -430,11 +431,11 @@ public final class SlenderNightHunt {
     // ------------------------------------------------------------------ the test command
 
     /** /slender nighthunt now [stage]: starts a hunt at once (no night, no dice, no calm needed). Returns null if all is well, else the reason. */
-    public static String forceStart(ServerPlayer p, int stage) {
-        if (SlenderModes.isManualWatch(p)) return "Сначала выключи /slender watch";
-        if (SlenderPages.get(p) > 0) return "У тебя есть страницы: ночная охота работает только без страниц";
+    public static Component forceStart(ServerPlayer p, int stage) {
+        if (SlenderModes.isManualWatch(p)) return Component.translatable("slenderman.cmd.nighthunt.err_watch");
+        if (SlenderPages.get(p) > 0) return Component.translatable("slenderman.cmd.nighthunt.err_pages");
         St st = STATES.computeIfAbsent(p.getUUID(), k -> new St());
-        if (st.phase == Phase.ACTIVE || st.phase == Phase.PAUSED) return "Охота уже идёт";
+        if (st.phase == Phase.ACTIVE || st.phase == Phase.PAUSED) return Component.translatable("slenderman.cmd.nighthunt.err_active");
         st.forced = true;
         st.duration = huntTicks(p);
         activate(p, st, p.level.getGameTime(), stage);
@@ -442,11 +443,12 @@ public final class SlenderNightHunt {
     }
 
     /** a short text for /slender nighthunt. */
-    public static String status(Player p) {
+    public static Component status(Player p) {
         St st = STATES.get(p.getUUID());
         String phase = st == null ? "IDLE" : st.phase.name();
-        return "Ночная охота: " + (isOn(p) ? "ВКЛ" : "ВЫКЛ") + ", состояние " + phase
-                + ", побегов " + escapes(p) + ", длина ночи ~" + Math.round(nightTicks() / 20.0D) + " c";
+        return Component.translatable("slenderman.cmd.nighthunt.status",
+                Component.translatable(isOn(p) ? "slenderman.cmd.on" : "slenderman.cmd.off"), phase,
+                escapes(p), Math.round(nightTicks() / 20.0D));
     }
 
     // ------------------------------------------------------------------ calm checks
