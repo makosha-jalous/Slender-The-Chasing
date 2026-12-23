@@ -251,10 +251,10 @@ public class SlendermanEntity extends PathfinderMob {
     private static final boolean UNFOCUSED_MAY_APPEAR_IN_VIEW = true;
     /** sight sounds of the original: one cooldown of 25 s, three distances. */
     private static final int SIGHT_COOLDOWN_TICKS = 20 * 25;
-    /** the screamer (the dramatic sound and its animation) only plays closer than this (8 blocks; the original has 15). */
-    private static final double SIGHT_NEAR = 8.0D;
-    /** from this distance (4 blocks) and closer he REACHES out with his hand (3 s); farther (4-8 blocks) he slowly BOWS to the player. */
-    private static final double SCARE_REACH_DIST = 4.0D;
+    /** the screamer (the dramatic sound and its animation) only plays closer than this (9 blocks; the original has 15). */
+    private static final double SIGHT_NEAR = 9.0D;
+    /** from this distance (6 blocks) and closer he REACHES out with his hand (3 s); farther (6-9 blocks) he slowly BOWS to the player. */
+    private static final double SCARE_REACH_DIST = 6.0D;
     private static final double SIGHT_MIDDLE = 25.0D;
     private static final double SIGHT_FAR = 45.0D;
     /** the tentacles start to grow when 20 of 100 sanity is lost and are full at 100 lost. */
