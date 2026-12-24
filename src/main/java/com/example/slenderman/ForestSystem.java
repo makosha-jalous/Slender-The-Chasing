@@ -24,6 +24,7 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -169,21 +170,51 @@ public final class ForestSystem {
 
     private static void buildNearPlayers(ServerLevel level, ForestData data) {
         int budget = CHUNKS_PER_RUN;
+
         for (ServerPlayer p : level.players()) {
-            int pcx = p.blockPosition().getX() >> 4, pcz = p.blockPosition().getZ() >> 4;
+            int pcx = p.blockPosition().getX() >> 4;
+            int pcz = p.blockPosition().getZ() >> 4;
+
             for (ForestData.Inst inst : data.insts.values()) {
-                int minCx = inst.origin.getX() >> 4, maxCx = (inst.origin.getX() + ForestMap.W - 1) >> 4;
-                int minCz = inst.origin.getZ() >> 4, maxCz = (inst.origin.getZ() + ForestMap.L - 1) >> 4;
-                for (int cx = Math.max(minCx, pcx - BUILD_RADIUS_CHUNKS); cx <= Math.min(maxCx, pcx + BUILD_RADIUS_CHUNKS); cx++) {
-                    for (int cz = Math.max(minCz, pcz - BUILD_RADIUS_CHUNKS); cz <= Math.min(maxCz, pcz + BUILD_RADIUS_CHUNKS); cz++) {
-                        long key = ChunkPos.asLong(cx, cz);
-                        if (inst.placed.contains(key)) continue;
-                        if (level.getChunkSource().getChunkNow(cx, cz) == null) continue;
-                        ForestMap.placeChunk(level, inst.origin, new ChunkPos(cx, cz), true);
-                        inst.placed.add(key);
-                        data.setDirty();
-                        if (--budget <= 0) return;
+                int minCx = inst.origin.getX() >> 4;
+                int maxCx = (inst.origin.getX() + ForestMap.W - 1) >> 4;
+                int minCz = inst.origin.getZ() >> 4;
+                int maxCz = (inst.origin.getZ() + ForestMap.L - 1) >> 4;
+
+                // Build the chunks closest to the player first. The previous
+                // x-then-z scan started at a corner of the map, so the player
+                // could stand in the centre and see empty terrain for a long time.
+                List<ChunkPos> candidates = new ArrayList<>();
+                int fromX = Math.max(minCx, pcx - BUILD_RADIUS_CHUNKS);
+                int toX = Math.min(maxCx, pcx + BUILD_RADIUS_CHUNKS);
+                int fromZ = Math.max(minCz, pcz - BUILD_RADIUS_CHUNKS);
+                int toZ = Math.min(maxCz, pcz + BUILD_RADIUS_CHUNKS);
+
+                for (int cx = fromX; cx <= toX; cx++) {
+                    for (int cz = fromZ; cz <= toZ; cz++) {
+                        candidates.add(new ChunkPos(cx, cz));
                     }
+                }
+
+                candidates.sort(Comparator.comparingLong(cp -> {
+                    long dx = (long) cp.x - pcx;
+                    long dz = (long) cp.z - pcz;
+                    return dx * dx + dz * dz;
+                }));
+
+                for (ChunkPos cp : candidates) {
+                    long key = ChunkPos.asLong(cp.x, cp.z);
+                    if (inst.placed.contains(key)) continue;
+
+                    // Do not force-load the whole 304x304 map. Only place blocks
+                    // in chunks that Minecraft has already loaded around a player.
+                    if (level.getChunkSource().getChunkNow(cp.x, cp.z) == null) continue;
+
+                    ForestMap.placeChunk(level, inst.origin, cp, true);
+                    inst.placed.add(key);
+                    data.setDirty();
+
+                    if (--budget <= 0) return;
                 }
             }
         }
@@ -435,7 +466,17 @@ public final class ForestSystem {
                 // by hand it is forgiving: any ground (hills, even a lake), as long as there is taiga nearby and a few chunks are loaded
                 Eval e = evaluate(level, cx, cz, 1, 10000, 100, 3);
                 if (!e.decided() || e.origin() == null) continue;
+                try {
+                    ForestMap.load();
+                } catch (RuntimeException ex) {
+                    LOGGER.error("Slender forest: failed to load forest_map.nbt", ex);
+                    return new SpawnResult(false, Component.literal(
+                            "Forest map could not be loaded. Check logs/latest.log for the exact error."));
+                }
+
                 data.add(e.origin());
+                LOGGER.info("Slender forest registered at origin {}, {}, {} (command centre {}, {})",
+                        e.origin().getX(), e.origin().getY(), e.origin().getZ(), cx, cz);
                 return new SpawnResult(true, Component.translatable("slenderman.forest.spawned", cx, cz, (int) Math.round(Math.sqrt((double) (cx - px) * (cx - px) + (double) (cz - pz) * (cz - pz)))));
             }
         }
