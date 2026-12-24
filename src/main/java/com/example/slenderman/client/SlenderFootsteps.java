@@ -38,7 +38,7 @@ public class SlenderFootsteps {
     };
 
     /** on these surfaces (ground: grass, dirt, gravel, mud) the "step" sound is louder than the "clothing" one: 1.2 = 20 % louder. */
-    public static final float GROUND_STEP_BOOST = 1.20F;
+    public static final float GROUND_STEP_BOOST = 1.40F;
     private static final String[] GROUND = {"grass", "gravel", "dirt", "mud"};
 
     private static final SoundEvent CLOTHING = new SoundEvent(new ResourceLocation(SlendermanMod.ID, "footstep_clothing"));
