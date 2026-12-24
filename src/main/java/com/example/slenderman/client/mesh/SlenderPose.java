@@ -12,6 +12,11 @@ package com.example.slenderman.client.mesh;
  * A "matrix" is float[12]: 9 numbers of the rotation (row by row) and then x, y, z of the shift.
  */
 public final class SlenderPose {
+    /** the tentacles reach their full size when the growth (e, 0..1) is this far (was 0.9). */
+    private static final float SIZE_FULL_AT = 0.6F;
+    /** the full size compared to the mesh as it is drawn (1 = as the mesh file, bigger = longer and thicker tentacles). */
+    private static final float MAX_SCALE = 1.25F;
+
     private final SlenderMesh mesh;
     /** skin matrices of the rig joints. */
     private final float[][] skin = new float[SlenderMesh.RIG][12];
@@ -212,8 +217,9 @@ public final class SlenderPose {
         float e = grow * grow * (3F - 2F * grow);
         float emerge = clamp01(e / 0.35F);                   // phase 1: they swing out of the back, backwards
         float fan = clamp01((e - 0.35F) / 0.65F);            // phase 2: they fan out to their real shape
-        float sizeT = clamp01(e / 0.9F);
-        float k = 0.10F + 0.90F * sizeT * sizeT * (3F - 2F * sizeT);   // a small copy grows to the real size
+        float sizeT = clamp01(e / SIZE_FULL_AT);
+        // a small copy grows to the full size (it is reached earlier than before and the full size is bigger: as in the original)
+        float k = (0.10F + 0.90F * sizeT * sizeT * (3F - 2F * sizeT)) * MAX_SCALE;
         float[] a = new float[12], b = new float[12], c = new float[12], d = new float[12], t = new float[12], g = new float[12];
         for (int ti = 0; ti < tent.count; ti++) {
             float[] jr = tent.joint[ti];

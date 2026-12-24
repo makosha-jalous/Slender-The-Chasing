@@ -38,7 +38,7 @@ public class SlenderFootsteps {
     };
 
     /** on these surfaces (ground: grass, dirt, gravel, mud) the "step" sound is louder than the "clothing" one: 1.2 = 20 % louder. */
-    public static final float GROUND_STEP_BOOST = 1.20F;
+    public static final float GROUND_STEP_BOOST = 1.40F;
     private static final String[] GROUND = {"grass", "gravel", "dirt", "mud"};
 
     private static final SoundEvent CLOTHING = SoundEvent.createVariableRangeEvent(new ResourceLocation(SlendermanMod.ID, "footstep_clothing"));
@@ -64,6 +64,12 @@ public class SlenderFootsteps {
         for (String g : GROUND) if (path.contains(g)) { ground = true; break; }
         play(mc, CLOTHING, vol);
         play(mc, STEP, ground ? vol * GROUND_STEP_BOOST : vol);
+    }
+
+    /** true for the surfaces that keep their vanilla step (used by the echo). */
+    public static boolean keepsVanilla(String path) {
+        for (String k : KEEP_VANILLA) if (path.contains(k)) return true;
+        return false;
     }
 
     private static void play(Minecraft mc, SoundEvent ev, float vol) {

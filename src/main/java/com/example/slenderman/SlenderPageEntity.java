@@ -68,6 +68,16 @@ public class SlenderPageEntity extends Entity {
         this.setBoundingBox(this.makeBox());
     }
 
+    /** the page belongs to a Slender forest (its id) and to one awakening (epoch): see ForestSystem. -1 = a loose page. */
+    private long forestId = Long.MIN_VALUE;
+    private int forestEpoch = -1;
+
+    public void setForest(long id, int epoch) { this.forestId = id; this.forestEpoch = epoch; }
+
+    public long getForestId() { return this.forestId; }
+
+    public int getForestEpoch() { return this.forestEpoch; }
+
     public int getPage() { return this.entityData.get(DATA_PAGE); }
 
     public Direction getFace() { return Direction.from3DDataValue(this.entityData.get(DATA_FACE)); }
@@ -156,6 +166,10 @@ public class SlenderPageEntity extends Entity {
         this.entityData.set(DATA_PAGE, Mth.clamp(tag.getInt("Page"), 1, SlenderPages.TOTAL));
         this.entityData.set(DATA_FACE, tag.getInt("Face"));
         this.entityData.set(DATA_ROLL, tag.getFloat("Roll"));
+        if (tag.contains("ForestId")) {
+            this.forestId = tag.getLong("ForestId");
+            this.forestEpoch = tag.getInt("ForestEpoch");
+        }
         this.boxFace = this.getFace();
         this.setBoundingBox(this.makeBox());
     }
@@ -165,6 +179,10 @@ public class SlenderPageEntity extends Entity {
         tag.putInt("Page", this.getPage());
         tag.putInt("Face", this.getFace().get3DDataValue());
         tag.putFloat("Roll", this.getRoll());
+        if (this.forestId != Long.MIN_VALUE) {
+            tag.putLong("ForestId", this.forestId);
+            tag.putInt("ForestEpoch", this.forestEpoch);
+        }
     }
 
     @Override

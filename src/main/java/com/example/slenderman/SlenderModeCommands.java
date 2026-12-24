@@ -19,6 +19,7 @@ import java.util.List;
 /**
  * /slender god [on|off]    - God Mode: no sanity loss, no damage, no death scene
  * /slender kill            - kills every Slenderman and resets the pages of all players
+ * /slender forest <spawn|locate> - the Slender forest (a big map with the 8 pages) in the nearest flat coniferous forest / where it is
  * /slender watch [on|off]  - watcher mode: he only watches from far away, nothing is lost
  * /slender animations <reach|bow|walk|stop> - shows his animations (the reach, the bow, the walk) in front of you
  * (operators only). Without on/off the mode is switched over.
@@ -35,6 +36,17 @@ public final class SlenderModeCommands {
                         .executes(c -> god(c, null))
                         .then(Commands.literal("on").executes(c -> god(c, true)))
                         .then(Commands.literal("off").executes(c -> god(c, false))))
+                .then(Commands.literal("nighthunt")
+                        .executes(c -> nightHunt(c, null, 0))
+                        .then(Commands.literal("on").executes(c -> nightHunt(c, true, 0)))
+                        .then(Commands.literal("off").executes(c -> nightHunt(c, false, 0)))
+                        .then(Commands.literal("now")
+                                .executes(c -> nightHuntNow(c, 0))
+                                .then(Commands.argument("stage", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 8))
+                                        .executes(c -> nightHuntNow(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "stage"))))))
+                .then(Commands.literal("forest")
+                        .then(Commands.literal("spawn").executes(c -> forestSpawn(c)))
+                        .then(Commands.literal("locate").executes(c -> forestLocate(c))))
                 .then(Commands.literal("kill").executes(SlenderModeCommands::kill))
                 .then(Commands.literal("watch")
                         .executes(c -> watch(c, null))
@@ -52,14 +64,14 @@ public final class SlenderModeCommands {
             if (d < bestD) { bestD = d; best = s; }
         }
         if (best == null) {
-            c.getSource().sendFailure(Component.literal("Рядом нет Слендермена (возьми страницу, чтобы он появился)"));
+            c.getSource().sendFailure(Component.translatable("slenderman.cmd.no_slender"));
             return 0;
         }
         if (!best.playDemo(player, kind)) {
-            c.getSource().sendFailure(Component.literal("Не нашлось места перед тобой, повернись в другую сторону"));
+            c.getSource().sendFailure(Component.translatable("slenderman.cmd.no_room"));
             return 0;
         }
-        c.getSource().sendSuccess(() -> Component.literal("Анимация: " + name), false);
+        c.getSource().sendSuccess(() -> Component.translatable("slenderman.cmd.animation", name), false);
         return 1;
     }
 
@@ -68,7 +80,7 @@ public final class SlenderModeCommands {
         boolean on = value != null ? value : !SlenderModes.isGod(player);
         SlenderModes.setGod(player, on);
         if (on) SlenderSanity.reset(player);
-        c.getSource().sendSuccess(() -> Component.literal("God Mode: " + (on ? "ВКЛ (рассудок не теряется, умереть нельзя)" : "ВЫКЛ")), false);
+        c.getSource().sendSuccess(() -> Component.translatable(on ? "slenderman.cmd.god.on" : "slenderman.cmd.god.off"), false);
         return 1;
     }
 
@@ -80,7 +92,39 @@ public final class SlenderModeCommands {
             SlenderSanity.reset(player);
             SlenderPages.ensureSlenderman(player);     // he has to exist to watch
         }
-        c.getSource().sendSuccess(() -> Component.literal("Режим смотрителя: " + (on ? "ВКЛ (он наблюдает издалека)" : "ВЫКЛ")), false);
+        c.getSource().sendSuccess(() -> Component.translatable(on ? "slenderman.cmd.watch.on" : "slenderman.cmd.watch.off"), false);
+        return 1;
+    }
+
+    private static int nightHunt(CommandContext<CommandSourceStack> c, Boolean value, int unused) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (value != null) SlenderNightHunt.setOn(player, value);
+        c.getSource().sendSuccess(() -> SlenderNightHunt.status(player), false);
+        return 1;
+    }
+
+    private static int nightHuntNow(CommandContext<CommandSourceStack> c, int stage) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        Component error = SlenderNightHunt.forceStart(player, stage);
+        if (error != null) {
+            c.getSource().sendFailure(error);
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.translatable("slenderman.cmd.nighthunt.started"), false);
+        return 1;
+    }
+
+    /** /slender forest spawn: the Slender forest in the nearest suitable coniferous forest around you (flat ground, loaded chunks). */
+    private static int forestSpawn(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        ForestSystem.SpawnResult result = ForestSystem.commandSpawn(player);
+        if (result.ok()) c.getSource().sendSuccess(() -> result.message(), true); else c.getSource().sendFailure(result.message());
+        return result.ok() ? 1 : 0;
+    }
+
+    private static int forestLocate(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        final Component located = ForestSystem.commandLocate(c.getSource().getPlayerOrException());
+        c.getSource().sendSuccess(() -> located, false);
         return 1;
     }
 
@@ -94,12 +138,13 @@ public final class SlenderModeCommands {
                 count++;
             }
         }
-        // there is no Slenderman any more: the pages are gone too
+        // there is no Slenderman any more: the pages are gone too, and nobody is bound to a Slender forest
+        ForestSystem.unbindAll(c.getSource().getServer());
         for (ServerPlayer p : c.getSource().getServer().getPlayerList().getPlayers()) {
             SlenderPages.reset(p);
         }
         final int killed = count;
-        c.getSource().sendSuccess(() -> Component.literal("Slenderman убит (" + killed + "), страницы сброшены"), true);
+        c.getSource().sendSuccess(() -> Component.translatable("slenderman.cmd.kill.done", killed), true);
         return killed;
     }
 }

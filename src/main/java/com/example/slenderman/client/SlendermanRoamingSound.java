@@ -85,7 +85,8 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
     public static boolean isAudible(SlendermanEntity e) {
         Player p = Minecraft.getInstance().player;
         if (p == null || e.isInvisible() || !e.isAlive()) return false;
-        return p.distanceTo(e) <= NEAR_RANGE || isVisible(e);
+        // the finale: from the first moment of the turn to him the roaming plays, although he stands behind the player's back
+        return p.distanceTo(e) <= NEAR_RANGE || FinaleClient.isTurningTo(e) || isVisible(e);
     }
 
     /** is the entity inside the local player's field of view with a free line of sight? */

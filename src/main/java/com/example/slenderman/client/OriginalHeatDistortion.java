@@ -68,15 +68,18 @@ public final class OriginalHeatDistortion {
     // ---- the MASK version (the one that is used now): a rectangle in front of Slenderman, drawn on the screen ----
     /** false = the old ellipsoid drawn in the world is off (it did not show with shader packs); true = bring it back. */
     private static final boolean WORLD_STAGE = false;
-    // size of the rectangle on the SCREEN: always the same (the "default size"), it does not shrink when he is far or near.
-    // (a share of the width / height of the screen; the middle of it follows Slenderman)
-    private static final float MASK_SCREEN_W = 0.70F;
-    private static final float MASK_SCREEN_H = 0.92F;
+    // The rectangle is a PHYSICAL film that stands in the world in front of Slenderman (facing the player): it gets smaller with the distance
+    // and is seen from the side in perspective. Wide (much wider than he is) and higher than he is (more than a block above his head).
+    private static final float FILM_HALF_WIDTH = 3.2F;     // blocks to each side of the middle (6.4 blocks wide)
+    private static final float FILM_BELOW = 0.4F;          // blocks below his feet
+    private static final float FILM_ABOVE = 1.4F;          // blocks above his head
+    private static final float NEAR_CLIP = 0.1F;           // blocks: the film is cut here when the player stands inside it
     private static final float MASK_MID_UP = 0.30F;        // blocks: the middle of the rectangle is a little above the middle of his body
     private static final float MASK_FRONT = 1.5F;          // blocks in front of him: only used for "is it hidden by blocks"
     // how the effect grows when he comes closer: far = mostly the bending of the picture, near = also the flashes of brightness and contrast
     private static final float RAMP_FAR = 30.0F;           // blocks: from here the brightness / contrast / white blocks start to grow
-    private static final float RAMP_NEAR = 5.0F;           // blocks: from here they are at full strength
+    private static final float RAMP_NEAR = 3.0F;           // blocks: from here the effect is at full strength (the brightness too)
+    private static final float BRIGHT_FAR = 20.0F;         // blocks: the flashes of brightness / contrast start here (smooth fade in; the bending and the ghost start from RAMP_FAR as before)
     private static final float FAR_WARP = 0.55F;           // the bending far away (share of the full bending)
     private static final float FAR_MIX = 0.60F;            // how strongly the bent copy lies over the picture far away
     /** true = drawn at the very end of the interface (the hand and everything on the screen bends, the camera frame too); false = before the interface. */
@@ -263,8 +266,9 @@ public final class OriginalHeatDistortion {
         lastFov = e.getFOV();
     }
 
-    // LOWEST: the very last of the "before the interface" listeners, so whatever other mods draw there (the hand with the flashlight) is under the effect
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    // HIGHEST: the very first of the "before the interface" listeners: the film is in the WORLD, so what is drawn after it (the hand with the
+    // flashlight, the camera frame) lies in front of it and is NOT bent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public static void onGuiPre(RenderGuiEvent.Pre e) {
         if (!MASK_AT_END) maskFrame(e.getWindow(), e.getGuiGraphics().pose(), e.getPartialTick());
     }
@@ -312,21 +316,57 @@ public final class OriginalHeatDistortion {
         }
         if (!seen) return;
 
-        // where he is on the screen
+        // where he is (for the distance only)
         Vector3f look = cam.getLookVector(), up = cam.getUpVector(), left = cam.getLeftVector();
         double rx = pos.x - eye.x, ry = pos.y + target.getBbHeight() * 0.5D + MASK_MID_UP - eye.y, rz = pos.z - eye.z;
-        float vx = (float) -(rx * left.x() + ry * left.y() + rz * left.z());
-        float vy = (float) (rx * up.x() + ry * up.y() + rz * up.z());
-        float vz = (float) (rx * look.x() + ry * look.y() + rz * look.z());
-        if (vz < 0.3F) return;                                     // he is behind us
+
+        // the 4 corners of the film in the world: a vertical plane in front of him (towards the player), turned to face the player
+        double sx = dz / len, sz = -dx / len;                       // sideways direction of the plane (horizontal, across the view)
+        double yLow = pos.y - FILM_BELOW, yHigh = pos.y + target.getBbHeight() + FILM_ABOVE;
+        double[][] corner = {
+                {cxw - sx * FILM_HALF_WIDTH, yLow, czw - sz * FILM_HALF_WIDTH, 0, 1},
+                {cxw + sx * FILM_HALF_WIDTH, yLow, czw + sz * FILM_HALF_WIDTH, 1, 1},
+                {cxw + sx * FILM_HALF_WIDTH, yHigh, czw + sz * FILM_HALF_WIDTH, 1, 0},
+                {cxw - sx * FILM_HALF_WIDTH, yHigh, czw - sz * FILM_HALF_WIDTH, 0, 0}};
+        // into the space of the camera (x right, y up, z forward): vx, vy, vz, u, v
+        double[][] view = new double[4][5];
+        for (int i = 0; i < 4; i++) {
+            double ax = corner[i][0] - eye.x, ay = corner[i][1] - eye.y, az = corner[i][2] - eye.z;
+            view[i][0] = -(ax * left.x() + ay * left.y() + az * left.z());
+            view[i][1] = ax * up.x() + ay * up.y() + az * up.z();
+            view[i][2] = ax * look.x() + ay * look.y() + az * look.z();
+            view[i][3] = corner[i][3];
+            view[i][4] = corner[i][4];
+        }
+        // cut at the near plane (Sutherland-Hodgman): the player may stand right at the film
+        java.util.ArrayList<double[]> poly = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            double[] c0 = view[i], c1 = view[(i + 1) % 4];
+            boolean in0 = c0[2] >= NEAR_CLIP, in1 = c1[2] >= NEAR_CLIP;
+            if (in0) poly.add(c0);
+            if (in0 != in1) {
+                double tt = (NEAR_CLIP - c0[2]) / (c1[2] - c0[2]);
+                poly.add(new double[]{c0[0] + (c1[0] - c0[0]) * tt, c0[1] + (c1[1] - c0[1]) * tt, NEAR_CLIP,
+                        c0[3] + (c1[3] - c0[3]) * tt, c0[4] + (c1[4] - c0[4]) * tt});
+            }
+        }
+        if (poly.size() < 3) return;                                // the film is behind us
 
         int guiW = window.getGuiScaledWidth(), guiH = window.getGuiScaledHeight();
         float tanHalf = (float) Math.tan(Math.toRadians(lastFov) * 0.5D);
         float aspect = (float) guiW / (float) guiH;
-        float scrX = (vx / (vz * tanHalf * aspect) * 0.5F + 0.5F) * guiW;
-        float scrY = (0.5F - vy / (vz * tanHalf) * 0.5F) * guiH;
-        float hw = MASK_SCREEN_W * guiW * 0.5F, hh = MASK_SCREEN_H * guiH * 0.5F;
-        if (scrX + hw < 0 || scrX - hw > guiW || scrY + hh < 0 || scrY - hh > guiH) return;   // out of the picture
+        float[][] scr = new float[poly.size()][4];                  // x, y on the screen, u, v
+        float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        for (int i = 0; i < scr.length; i++) {
+            double[] c = poly.get(i);
+            scr[i][0] = (float) ((c[0] / (c[2] * tanHalf * aspect) * 0.5D + 0.5D) * guiW);
+            scr[i][1] = (float) ((0.5D - c[1] / (c[2] * tanHalf) * 0.5D) * guiH);
+            scr[i][2] = (float) c[3];
+            scr[i][3] = (float) c[4];
+            minX = Math.min(minX, scr[i][0]); maxX = Math.max(maxX, scr[i][0]);
+            minY = Math.min(minY, scr[i][1]); maxY = Math.max(maxY, scr[i][1]);
+        }
+        if (maxX < 0 || minX > guiW || maxY < 0 || minY > guiH) return;   // out of the picture
 
         // how close he is: 0 = far, 1 = near
         float dist = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
@@ -334,7 +374,8 @@ public final class OriginalHeatDistortion {
         k = k * k * (3F - 2F * k);
         float warp = Mth.lerp(k, FAR_WARP, 1.0F);
         float mix = Mth.lerp(k, FAR_MIX, MASK_MIX);
-        float gainK = k * k;                                       // the brightness comes late, close to him
+        float bk = Mth.clamp((BRIGHT_FAR - dist) / (BRIGHT_FAR - RAMP_NEAR), 0F, 1F);
+        float gainK = bk * bk * (3F - 2F * bk);                    // brightness: smooth fade in from BRIGHT_FAR, full at RAMP_NEAR, smooth fade out when he is farther
         float bright = 1.0F + (MASK_BRIGHT_R - 1.0F) * gainK, brightG = 1.0F + (MASK_BRIGHT_G - 1.0F) * gainK, brightB = 1.0F + (MASK_BRIGHT_B - 1.0F) * gainK;
         float contrast = 1.0F + (MASK_CONTRAST - 1.0F) * gainK;
 
@@ -378,13 +419,11 @@ public final class OriginalHeatDistortion {
 
             BufferBuilder b = Tesselator.getInstance().getBuilder();
             b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR_TEX);
-            float x0 = scrX - hw, x1 = scrX + hw, y0 = scrY - hh, y1 = scrY + hh;
-            b.vertex(m, x0, y0, 0F).color(1F, 1F, 1F, 1F).uv(0F, 0F).endVertex();
-            b.vertex(m, x1, y0, 0F).color(1F, 1F, 1F, 1F).uv(1F, 0F).endVertex();
-            b.vertex(m, x1, y1, 0F).color(1F, 1F, 1F, 1F).uv(1F, 1F).endVertex();
-            b.vertex(m, x0, y0, 0F).color(1F, 1F, 1F, 1F).uv(0F, 0F).endVertex();
-            b.vertex(m, x1, y1, 0F).color(1F, 1F, 1F, 1F).uv(1F, 1F).endVertex();
-            b.vertex(m, x0, y1, 0F).color(1F, 1F, 1F, 1F).uv(0F, 1F).endVertex();
+            for (int i = 1; i + 1 < scr.length; i++) {
+                b.vertex(m, scr[0][0], scr[0][1], 0F).color(1F, 1F, 1F, 1F).uv(scr[0][2], scr[0][3]).endVertex();
+                b.vertex(m, scr[i][0], scr[i][1], 0F).color(1F, 1F, 1F, 1F).uv(scr[i][2], scr[i][3]).endVertex();
+                b.vertex(m, scr[i + 1][0], scr[i + 1][1], 0F).color(1F, 1F, 1F, 1F).uv(scr[i + 1][2], scr[i + 1][3]).endVertex();
+            }
             BufferUploader.drawWithShader(b.end());
         } finally {
             main.bindWrite(false);

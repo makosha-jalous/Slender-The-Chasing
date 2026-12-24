@@ -56,6 +56,12 @@ public class PageHud {
         customText = HINT_TEXT;
     }
 
+    /** any other short text in the same place and style (used by the flashlight mod, by reflection): the same 4 seconds and the same flicker. */
+    public static void showText(String text) {
+        show(0);
+        customText = text;
+    }
+
     /** called when the server says the player collected a page. */
     public static void show(int count) {
         customText = null;
@@ -112,6 +118,8 @@ public class PageHud {
         // the size does not depend on the number: it is measured on the widest text, so the letters do not jump from 1 to 8 pages
         Component ref = Component.literal(SlenderPages.TOTAL + " of " + SlenderPages.TOTAL + " Pages Collected").withStyle(ttfPresent ? STYLE : Style.EMPTY);
         float scale = Math.max(0.5F, TEXT_WIDTH * width / Math.max(1, font.width(ref)));
+        // a long text (a hint) must not run off the screen: at most 70 % of the width
+        if (font.width(line) * scale > width * 0.70F) scale = Math.max(0.5F, width * 0.70F / Math.max(1, font.width(line)));
 
         poseStack.pushPose();
         // the letters stand on the base line (in the Minecraft font it lies 7 pixels under the top of the line)
