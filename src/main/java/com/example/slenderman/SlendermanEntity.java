@@ -255,8 +255,8 @@ public class SlendermanEntity extends PathfinderMob {
     private static final double SIGHT_NEAR = 9.0D;
     /** from this distance (6 blocks) and closer he REACHES out with his hand (3 s); farther (6-9 blocks) he slowly BOWS to the player. */
     private static final double SCARE_REACH_DIST = 6.0D;
-    private static final double SIGHT_MIDDLE = 25.0D;
-    private static final double SIGHT_FAR = 45.0D;
+    private static final double SIGHT_MIDDLE = 15.0D;
+    private static final double SIGHT_FAR = 25.0D;
     /** the tentacles start to grow when 20 of 100 sanity is lost and are full at 100 lost. */
     private static final float TENTACLE_FROM = 20.0F;
     /** death scene after the black screen: the portrait (3 s), then a last black screen (about 1.2 s), then the death. */
