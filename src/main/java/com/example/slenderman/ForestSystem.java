@@ -19,6 +19,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
@@ -55,9 +56,12 @@ public final class ForestSystem {
     /** the candidate centre is at least this far (chunks) from the edge of its cell, so two forests never touch. */
     public static final int CELL_MARGIN = 10;
     /** the highest and the lowest ground of the 49 test points may differ by this much (blocks). */
-    public static final int FLAT_TOLERANCE = 12;
+    public static final int FLAT_TOLERANCE = 24;
     /** at least this many of the 49 test points must lie in loaded chunks to decide. */
     public static final int MIN_SAMPLES = 20;
+    /** natural forests: at least this many of the 9 biome points must be taiga, and at most this share (%) of the ground points may be water. */
+    public static final int MIN_TAIGA_POINTS = 3;
+    public static final int MAX_WATER_PERCENT = 60;
     /** centres of two forests are at least this far apart (blocks). */
     public static final int MIN_GAP = 340;
     /** how far around the player /slender forest spawn looks (blocks). */
@@ -72,6 +76,9 @@ public final class ForestSystem {
     /** the player must be inside this many chunks of a chunk for the chunk to be built (the view distance, more or less). */
     public static final int BUILD_RADIUS_CHUNKS = 14;
     private static final long SALT = 0x51E4D3A9L;
+
+    /** shown (once per attempt to leave) in the place of the pages text. */
+    public static final String LEAVE_HINT = "Something is pulling you back.";
 
     private static int tick;
     private static final Set<UUID> PENDING_RESPAWN = new HashSet<>();
@@ -277,10 +284,13 @@ public final class ForestSystem {
                 continue;
             }
             // outside: the sanity falls fast, then death
-            if (DRAINING.add(p.getUUID())) SlenderPages.ensureSlenderman(p);      // he has to exist so the screen shows it
+            if (DRAINING.add(p.getUUID())) {
+                SlenderPages.ensureSlenderman(p);      // he has to exist so the screen shows it
+                // the hint in the font of the mod, always in English like the other hints ("Someone is chasing you.")
+                SlenderNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SlenderHintMessage(LEAVE_HINT));
+            }
             float now = SlenderSanity.get(p) + DRAIN_PER_SECOND * 0.5F;           // this runs every 10 ticks
             SlenderSanity.set(p, now);
-            p.displayClientMessage(Component.translatable("slenderman.forest.leave_warning"), true);
             if (now >= SlenderSanity.MAX) {
                 DRAINING.remove(p.getUUID());
                 p.hurt(DamageSource.OUT_OF_WORLD, 1000.0F);
@@ -331,7 +341,7 @@ public final class ForestSystem {
     private record Eval(boolean decided, BlockPos origin) {}
 
     /** taiga around the centre and flat ground in the loaded chunks under the 304 x 304 square. */
-    private static Eval evaluate(ServerLevel level, int centerX, int centerZ) {
+    private static Eval evaluate(ServerLevel level, int centerX, int centerZ, int minTaiga, int tolerance, int maxWaterPercent, int minSamples) {
         int ox = centerX - ForestMap.W / 2, oz = centerZ - ForestMap.L / 2;
         int taiga = 0;
         for (int dx = -1; dx <= 1; dx++) {
@@ -339,7 +349,7 @@ public final class ForestSystem {
                 if (level.getBiome(new BlockPos(centerX + dx * 100, 64, centerZ + dz * 100)).is(BiomeTags.IS_TAIGA)) taiga++;
             }
         }
-        if (taiga < 6) return new Eval(true, null);
+        if (taiga < minTaiga) return new Eval(true, null);
         int[] hs = new int[49];
         int n = 0, water = 0;
         for (int i = 0; i < 7; i++) {
@@ -352,11 +362,11 @@ public final class ForestSystem {
                 hs[n++] = top;
             }
         }
-        if (n < MIN_SAMPLES) return new Eval(false, null);
-        if (water > Math.max(2, n / 12)) return new Eval(true, null);
+        if (n < minSamples) return new Eval(false, null);
+        if (water * 100 > n * maxWaterPercent) return new Eval(true, null);
         int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
         for (int i = 0; i < n; i++) { min = Math.min(min, hs[i]); max = Math.max(max, hs[i]); }
-        if (max - min > FLAT_TOLERANCE) return new Eval(true, null);
+        if (max - min > tolerance) return new Eval(true, null);
         int[] sorted = java.util.Arrays.copyOf(hs, n);
         java.util.Arrays.sort(sorted);
         return new Eval(true, new BlockPos(ox, sorted[n / 2] - ForestMap.SURFACE_REL, oz));
@@ -391,7 +401,7 @@ public final class ForestSystem {
                         data.setDirty();
                         continue;
                     }
-                    Eval e = evaluate(level, centerX, centerZ);
+                    Eval e = evaluate(level, centerX, centerZ, MIN_TAIGA_POINTS, FLAT_TOLERANCE, MAX_WATER_PERCENT, MIN_SAMPLES);
                     if (!e.decided()) continue;
                     if (e.origin() == null) {
                         data.cells.put(key, ForestData.NONE);
@@ -416,13 +426,14 @@ public final class ForestSystem {
         if (player.level != level) return new SpawnResult(false, Component.translatable("slenderman.forest.only_overworld"));
         ForestData data = ForestData.get(level);
         int px = player.blockPosition().getX(), pz = player.blockPosition().getZ();
-        for (int radius = 0; radius <= SPAWN_SEARCH_RADIUS; radius += 64) {
-            int points = radius == 0 ? 1 : Math.max(8, (int) (2.0D * Math.PI * radius / 64.0D));
+        for (int radius = 0; radius <= SPAWN_SEARCH_RADIUS; radius += 48) {
+            int points = radius == 0 ? 1 : Math.max(8, (int) (2.0D * Math.PI * radius / 48.0D));
             for (int k = 0; k < points; k++) {
                 double a = 2.0D * Math.PI * k / points;
                 int cx = px + (int) Math.round(Math.cos(a) * radius), cz = pz + (int) Math.round(Math.sin(a) * radius);
                 if (tooClose(data, cx, cz)) continue;
-                Eval e = evaluate(level, cx, cz);
+                // by hand it is forgiving: any ground (hills, even a lake), as long as there is taiga nearby and a few chunks are loaded
+                Eval e = evaluate(level, cx, cz, 1, 10000, 100, 3);
                 if (!e.decided() || e.origin() == null) continue;
                 data.add(e.origin());
                 return new SpawnResult(true, Component.translatable("slenderman.forest.spawned", cx, cz, (int) Math.round(Math.sqrt((double) (cx - px) * (cx - px) + (double) (cz - pz) * (cz - pz)))));
