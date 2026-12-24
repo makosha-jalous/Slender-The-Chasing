@@ -50,28 +50,11 @@ public final class ForestMap {
     public static synchronized void load() {
         if (loaded) return;
         try (InputStream in = ForestMap.class.getResourceAsStream("/data/slenderman/forest_map.nbt")) {
-            if (in == null) {
-                throw new IllegalStateException(
-                        "Missing resource: src/main/resources/data/slenderman/forest_map.nbt");
-            }
-
             CompoundTag root = NbtIo.readCompressed(in);
             ListTag pal = root.getList("palette", Tag.TAG_COMPOUND);
-            if (pal.isEmpty()) {
-                throw new IllegalStateException("forest_map.nbt has an empty or missing palette");
-            }
-
             palette = new BlockState[pal.size()];
-            for (int i = 0; i < pal.size(); i++) {
-                palette[i] = NbtUtils.readBlockState(pal.getCompound(i));
-            }
-
+            for (int i = 0; i < pal.size(); i++) palette[i] = NbtUtils.readBlockState(pal.getCompound(i));
             blocks = root.getByteArray("blocks");
-            int expectedBlockCount = W * H * L;
-            if (blocks.length < expectedBlockCount) {
-                throw new IllegalStateException("forest_map.nbt block array has " + blocks.length
-                        + " entries; expected at least " + expectedBlockCount + " for " + W + "x" + H + "x" + L);
-            }
             ListTag fr = root.getList("frames", Tag.TAG_COMPOUND);
             for (int i = 0; i < fr.size(); i++) {
                 CompoundTag t = fr.getCompound(i);
@@ -140,14 +123,7 @@ public final class ForestMap {
                     if (y < minY || y >= maxY) continue;
                     p.set(x, y, z);
                     BlockState want = air;
-                    if (ry < H) {
-                        int paletteIndex = blocks[(ry * L + rz) * W + rx] & 255;
-                        if (paletteIndex >= palette.length) {
-                            throw new IllegalStateException("forest_map.nbt contains invalid palette index "
-                                    + paletteIndex + " (palette size " + palette.length + ")");
-                        }
-                        want = palette[paletteIndex];
-                    }
+                    if (ry < H) want = palette[blocks[(ry * L + rz) * W + rx] & 255];
                     BlockState now = level.getBlockState(p);
                     if (now == want) continue;
                     level.setBlock(p, want, 2 | 16);
