@@ -51,6 +51,8 @@ public final class ForestMap {
         if (loaded) return;
         try (InputStream in = ForestMap.class.getResourceAsStream("/data/slenderman/forest_map.nbt")) {
             CompoundTag root = NbtIo.readCompressed(in);
+            if (!root.contains("palette") && root.contains("", Tag.TAG_COMPOUND)) root = root.getCompound("");   // a file with one extra level
+            if (!root.contains("palette")) throw new IllegalStateException("forest_map.nbt has no palette");
             ListTag pal = root.getList("palette", Tag.TAG_COMPOUND);
             palette = new BlockState[pal.size()];
             for (int i = 0; i < pal.size(); i++) palette[i] = NbtUtils.readBlockState(pal.getCompound(i));
