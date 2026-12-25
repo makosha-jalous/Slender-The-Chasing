@@ -18,7 +18,7 @@ public class SlenderPageCommands {
                 .then(Commands.literal("reset").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     SlenderPages.reset(player);
-                    context.getSource().sendSuccess(new net.minecraft.network.chat.TextComponent("Pages: 0 of " + SlenderPages.TOTAL), false);
+                    context.getSource().sendSuccess(new net.minecraft.network.chat.TranslatableComponent("slenderman.cmd.pages_reset", SlenderPages.TOTAL), false);
                     return 1;
                 })));
     }

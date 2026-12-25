@@ -83,7 +83,7 @@ public final class SlenderSanity {
 
     // ---- a more aggressive close range (the original curve gives 2.3 s at 1 block, 2.6 s at 2, 3.0 s at 3) ----
     /** closer than this the times below are used instead of the curve (at 3 blocks they meet the curve, so there is no jump). */
-    public static final double CLOSE_FULL_DIST = 3.0D;
+    public static final double CLOSE_FULL_DIST = 0.0D;   // 0 = OFF: the loss is the exact curve of the original everywhere (1 block 2.3 s, 2 blocks 2.6 s, 3 blocks 3.0 s); put 3.0 back for the faster close range
     /** seconds from 0 to 100: at 1 block (and closer) ... */
     public static final double CLOSE_SECONDS_1 = 1.5D;
     /** ... at 2 blocks ... */

@@ -7,19 +7,25 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** server -> client: show "Someone is chasing you." in the place of the pages text (no payload). */
+/** server -> client: show a hint in the place of the pages text, in the font of the mod (empty text = "Someone is chasing you."). */
 public class SlenderHintMessage {
-    public SlenderHintMessage() {}
+    private final String text;
 
-    public static void encode(SlenderHintMessage m, FriendlyByteBuf buf) {}
+    public SlenderHintMessage() { this(""); }
+
+    /** a hint with its own text (English, like all the hints of the mod). */
+    public SlenderHintMessage(String text) { this.text = text; }
+
+    public static void encode(SlenderHintMessage m, FriendlyByteBuf buf) { buf.writeUtf(m.text, 200); }
 
     public static SlenderHintMessage decode(FriendlyByteBuf buf) {
-        return new SlenderHintMessage();
+        return new SlenderHintMessage(buf.readUtf(200));
     }
 
     public static void handle(SlenderHintMessage m, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-            com.example.slenderman.client.PageHud.showHint();
+            if (m.text.isEmpty()) com.example.slenderman.client.PageHud.showHint();
+            else com.example.slenderman.client.PageHud.showText(m.text);
         }));
         ctx.get().setPacketHandled(true);
     }

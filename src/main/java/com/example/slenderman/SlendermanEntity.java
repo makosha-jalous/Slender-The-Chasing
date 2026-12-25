@@ -71,6 +71,15 @@ public class SlendermanEntity extends PathfinderMob {
     public static boolean autoTeleport = true;
 
     private static final double SEEN_COS = 0.55D;
+    /**
+     * The picture of the camera (like Unity's renderer.isVisible in the original): a RECTANGLE, not a round cone.
+     * Half of the vertical field of view in degrees (Minecraft's FOV 70 = 35; a little wider here, so that nothing on the screen is missed)
+     * and the screen shape (16:9). The horizontal half-angle comes out of these two (about 56 degrees).
+     */
+    private static final double VIEW_HALF_V_DEG = 40.0D;
+    private static final double VIEW_ASPECT = 16.0D / 9.0D;
+    private static final double VIEW_TAN_V = Math.tan(Math.toRadians(VIEW_HALF_V_DEG));
+    private static final double VIEW_TAN_H = VIEW_TAN_V * VIEW_ASPECT;
 
     // ---- creeping: while nobody looks at him he jumps closer ----
     /** ticks the client hides him after a teleport (disappear -> appear, no flying). */
@@ -114,7 +123,7 @@ public class SlendermanEntity extends PathfinderMob {
     /** ticks between two "ambush" teleports (0 = none) and the chance that such a check really teleports. */
     private static final int[]    AMBUSH_EVERY  = {   0,    0,    0,    0,    0,  200,  160,  100,  100};
     /** chance per tick to vanish after a long stare (0 = he never vanishes). */
-    private static final float[]  VANISH_BY     = {0.012F, 0.012F, 0.008F, 0.004F, 0.002F, 0.001F, 0.0005F, 0F, 0F};
+    private static final float[]  VANISH_BY     = {0.00005F, 0.00005F, 0.00005F, 0.00005F, 0.00005F, 0.00005F, 0.00005F, 0F, 0F};
     /** the aggression circle grows (blocks) and fills faster with every stage. */
     private static final double[] AGG_RANGE_ADD = { 0.0,  0.0,  0.0,  1.0,  3.0,  5.0,  8.0, 11.0, 11.0};
     private static final float[]  AGG_RISE_MUL  = { 1F,   1F,   1F,   1.2F, 1.5F, 1.8F, 2.2F, 2.6F, 2.6F};
@@ -139,12 +148,42 @@ public class SlendermanEntity extends PathfinderMob {
     // The timed close-in after page 7 has been removed: normal stalking distance is always used.
     /** no teleport ever puts him closer than this to the player (blocks, horizontal): the hitboxes must never touch by a teleport. */
     private static final double TELEPORT_MIN_DIST = 1.1D;
-    /** the distance band he keeps while stalking (blocks), index = pages collected: pages 1-2: 30-35, 3: 13-17, 4: 10-13, 5: 7-9, 6: 5-7, 7: 4-2. */
-    private static final double[] BAND_MIN = {30.0, 30.0, 30.0, 13.0, 10.0,  7.0,  5.0,  2.0,  3.0};
-    private static final double[] BAND_MAX = {35.0, 35.0, 35.0, 17.0, 13.0,  9.0,  7.0,  4.0,  4.0};
     /** the START distance (the page-1 band), kept apart and never changed: the angry teleport takes an eighth of it (as the original's minRangeCache / maxRangeCache). */
     private static final double START_MIN = 30.0D;
     private static final double START_MAX = 35.0D;
+    /**
+     * The distance band he keeps while stalking (blocks), index = pages collected. It is NOT a fixed table any more: it is calculated by the same rule as in the
+     * original (PlayerScript.ProgressChange): after every page the NEAR limit (minrange) comes closer by an equal part of its start value, the FAR limit
+     * (maxrange) comes closer by a smaller part (the original: 1/8 and 1/12 per page), so the band gets narrower and nearer page by page.
+     * Our start values are START_MIN / START_MAX (page 1); the floors (the original has 15 of 80) keep him from going closer than that.
+     */
+    private static final double RANGE_FLOOR_MIN = 2.0D;      // he never keeps closer than this (blocks)
+    private static final double RANGE_FLOOR_MAX = 4.0D;      // the far limit never goes below this
+    private static final double RANGE_MIN_GAP = 2.0D;        // the far limit is always at least this much farther than the near one
+    private static final double RANGE_MAX_SLOWER = 1.5D;     // the far limit comes closer 1.5 times slower than the near one (the original: 8 : 12)
+    private static final double RANGE_CLOSING_POWER = 1.0D;  // 1 = evenly like the original; more than 1 = he stays far longer and comes close at the end; less than 1 = closer sooner
+    private static final double[] BAND_MIN = buildBandMin();
+    private static final double[] BAND_MAX = buildBandMax();
+
+    private static double closing(int st, double slower) {
+        double t = Mth.clamp((st - 1) / ((double) (SlenderPages.TOTAL - 1) * slower), 0.0D, 1.0D);
+        return 1.0D - Math.pow(t, RANGE_CLOSING_POWER);
+    }
+
+    private static double[] buildBandMin() {
+        double[] a = new double[SlenderPages.TOTAL + 1];
+        for (int st = 0; st <= SlenderPages.TOTAL; st++) a[st] = Math.max(RANGE_FLOOR_MIN, START_MIN * closing(Math.max(st, 1), 1.0D));
+        return a;
+    }
+
+    private static double[] buildBandMax() {
+        double[] a = new double[SlenderPages.TOTAL + 1];
+        for (int st = 0; st <= SlenderPages.TOTAL; st++) {
+            double min = Math.max(RANGE_FLOOR_MIN, START_MIN * closing(Math.max(st, 1), 1.0D));
+            a[st] = Math.max(Math.max(RANGE_FLOOR_MAX, min + RANGE_MIN_GAP), START_MAX * closing(Math.max(st, 1), RANGE_MAX_SLOWER));
+        }
+        return a;
+    }
     private static final int REPOSITION_TICKS = 80;
     private static final double REPOSITION_STEP = 12.0D;
 
@@ -212,12 +251,12 @@ public class SlendermanEntity extends PathfinderMob {
     private static final boolean UNFOCUSED_MAY_APPEAR_IN_VIEW = true;
     /** sight sounds of the original: one cooldown of 25 s, three distances. */
     private static final int SIGHT_COOLDOWN_TICKS = 20 * 25;
-    /** the screamer (the dramatic sound and its animation) only plays closer than this (8 blocks; the original has 15). */
-    private static final double SIGHT_NEAR = 8.0D;
-    /** from this distance (4 blocks) and closer he REACHES out with his hand (3 s); farther (4-8 blocks) he slowly BOWS to the player. */
-    private static final double SCARE_REACH_DIST = 4.0D;
-    private static final double SIGHT_MIDDLE = 25.0D;
-    private static final double SIGHT_FAR = 45.0D;
+    /** the screamer (the dramatic sound and its animation) only plays closer than this (9 blocks; the original has 15). */
+    private static final double SIGHT_NEAR = 9.0D;
+    /** from this distance (6 blocks) and closer he REACHES out with his hand (3 s); farther (6-9 blocks) he slowly BOWS to the player. */
+    private static final double SCARE_REACH_DIST = 6.0D;
+    private static final double SIGHT_MIDDLE = 15.0D;
+    private static final double SIGHT_FAR = 25.0D;
     /** the tentacles start to grow when 20 of 100 sanity is lost and are full at 100 lost. */
     private static final float TENTACLE_FROM = 20.0F;
     /** death scene after the black screen: the portrait (3 s), then a last black screen (about 1.2 s), then the death. */
@@ -255,7 +294,7 @@ public class SlendermanEntity extends PathfinderMob {
     public static final int ACTION_LUNGE = 1;
     /** slow bow, played in front of the player like the reach (3 s). */
     public static final int ACTION_PEEK = 2;
-    public static final int LUNGE_TICKS = 60;      // the reach lasts 3 s (the player must see that he really reached out)
+    public static final int LUNGE_TICKS = 40;      // the reach lasts 2 s (was 3 s)
     /**
      * the reach: a SHARP jump into the pose, a slow growth for the rest of the 3 s (LUNGE_TICKS), a sharp jump back to the normal stance.
      * 60 ms is a little more than one game tick (50 ms), so the jump is one tick; the client smooths it between the two ticks.
@@ -443,7 +482,11 @@ public class SlendermanEntity extends PathfinderMob {
         if (!this.passive) return;
         this.passive = false;
         this.vanishTicks = 20;
+        this.wakeAppear = true;
     }
+
+    /** true from the wake-up (the first page) until the first reappearance: that one may be at any point of the circle. */
+    private boolean wakeAppear = false;
 
     /** true while he walks up to the player (originalWalk): the body keeps facing the player and he moves SIDEWAYS along the path (never turned along the zigzags). */
     private boolean strafeWalking;
@@ -711,19 +754,24 @@ public class SlendermanEntity extends PathfinderMob {
             this.demoWalkStep(player);
             return;
         }
+        this.updateSqueeze(player);
         boolean seen = this.isSeenBy(player);
         double dist = this.distanceTo(player);
         // the wide cone: he moves ONLY when the player has not had him anywhere near the screen for a few ticks
         this.wideUnseen = this.isSeenBy(player, WIDE_SEEN_COS) ? 0 : this.wideUnseen + 1;
 
+        // night hunt (SlenderNightHunt): > 0 while a hunt runs; it replaces the watch and the passive mode
+        final int hunt = SlenderNightHunt.stage(player);
+        this.huntStep(player, hunt);
+
         // watcher mode: he only watches from far away, nothing else
-        if (SlenderModes.isWatch(player)) {
+        if (hunt <= 0 && SlenderModes.isWatch(player)) {
             this.wakeForWatch();
             this.runWatcher(player, seen, dist);
             return;
         }
         // no pages and no watch: passive (no chase, no scream) until a page is taken
-        if (PASSIVE_WITHOUT_PAGES && !this.testSpawn && SlenderPages.get(player) <= 0) {
+        if (PASSIVE_WITHOUT_PAGES && !this.testSpawn && hunt <= 0 && SlenderPages.get(player) <= 0) {
             this.runPassive(player);
             return;
         }
@@ -888,6 +936,33 @@ public class SlendermanEntity extends PathfinderMob {
         }
     }
 
+    // ---- walking through low passages (arches, 2-block corridors) instead of hops ----
+    /** true = inside a structure: the hitbox (not the model!) is only SQUEEZE_HEIGHT high, so the path finder finds 2-block ways and he really walks through them. */
+    private boolean squeezed = false;
+    private static final float SQUEEZE_HEIGHT = 1.9F;
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return this.squeezed ? EntityDimensions.scalable(0.8F, SQUEEZE_HEIGHT) : super.getDimensions(pose);
+    }
+
+    /** inside: the low hitbox; outside again: the tall one, but only when it fits (he never gets stuck in a ceiling). */
+    private void updateSqueeze(Player player) {
+        if (this.tickCount % 5 != 0) return;
+        boolean want = this.indoorsNow(player);
+        if (want && !this.squeezed) {
+            this.squeezed = true;
+            this.refreshDimensions();
+        } else if (!want && this.squeezed) {
+            net.minecraft.world.phys.AABB tall = new net.minecraft.world.phys.AABB(this.getX() - 0.4D, this.getY(), this.getZ() - 0.4D,
+                    this.getX() + 0.4D, this.getY() + 4.0D, this.getZ() + 0.4D);
+            if (this.level.noCollision(this, tall)) {
+                this.squeezed = false;
+                this.refreshDimensions();
+            }
+        }
+    }
+
     // ---- walking inside structures: a path to the player, followed node by node ----
     private Path indoorPath;
     private int indoorPathTimer, indoorCheckTimer;
@@ -897,8 +972,9 @@ public class SlendermanEntity extends PathfinderMob {
     private boolean indoorsNow(Player player) {
         if (--this.indoorCheckTimer <= 0) {
             this.indoorCheckTimer = 10;
+            double ey = this.squeezed ? this.getY() + 1.5D : this.getEyeY();   // squeezed: the eye (3.7) would be inside the ceiling
             this.indoorCached = this.playerIndoors(player)
-                    || Enclosure.isEnclosed(this.level, this.getX(), this.getEyeY(), this.getZ());
+                    || Enclosure.isEnclosed(this.level, this.getX(), ey, this.getZ());
             if (!this.indoorCached) this.indoorPath = null;
         }
         return this.indoorCached;
@@ -1287,7 +1363,36 @@ public class SlendermanEntity extends PathfinderMob {
             this.seenCount = 0;
             this.angry = false;
         }
-        this.stage = Mth.clamp(this.timedPages(player, pages), 1, SlenderPages.TOTAL);
+        int huntStage = pages <= 0 ? SlenderNightHunt.stage(player) : 0;
+        this.stage = huntStage > 0 ? huntStage : Mth.clamp(this.timedPages(player, pages), 1, SlenderPages.TOTAL);
+    }
+
+    // ------------------------------------------------------------------ night hunt (SlenderNightHunt)
+    /** true while he is in a night hunt (to notice its start and its pause/end). */
+    private boolean huntOn = false;
+    /** how he must appear next: 0 = not a hunt appearance, 1 = normal (any point of the circle), 2 = angry (in front of the face). */
+    private int huntWake = 0;
+
+    /** the start of a hunt: he goes away silently and comes back after a second; a pause: he vanishes with the teleport cue. */
+    private void huntStep(Player player, int hunt) {
+        if (hunt > 0 && !this.huntOn) {
+            this.huntOn = true;
+            this.huntWake = SlenderNightHunt.character(player);
+            if (!this.passive) {                    // he was somewhere in view (a watch): away without a sound
+                this.standStill();
+                this.parkFarAway(player);
+                this.setInvisible(true);
+            }
+            this.passive = false;
+            this.vanished = true;
+            this.vanishTicks = 20;
+            this.wakeAppear = false;
+            this.watchPlaced = false;
+        } else if (hunt <= 0 && this.huntOn) {
+            this.huntOn = false;
+            this.huntWake = 0;
+            if (SlenderNightHunt.consumeCue(player) && !this.isInvisible()) this.signalTeleport();
+        }
     }
 
     /** the finale of the 8th page (SlenderFinale) switches this on: he is placed by the finale, shows the tentacles and kills nobody. */
@@ -1948,7 +2053,7 @@ public class SlendermanEntity extends PathfinderMob {
 
     // ------------------------------------------------------------------ teleports
 
-    public enum TeleportKind { FAR, MID, CLOSE, VANISH, AHEAD, HUNT, BEHIND, WATCH, PUNISH, CHASE }
+    public enum TeleportKind { FAR, MID, CLOSE, VANISH, AHEAD, HUNT, BEHIND, WATCH, PUNISH, CHASE, ANY }
 
     /** the creeping step: 2 blocks closer along the straight line to the player. */
     private boolean creepCloser(Player player, double maxStep, double keep) {
@@ -2022,6 +2127,11 @@ public class SlendermanEntity extends PathfinderMob {
                     // behind the player's back, at the distance of his stage
                     distance = this.aheadDistance();
                     offsetDeg = 180.0D + (this.random.nextDouble() - 0.5D) * 40.0D;
+                }
+                case ANY -> {
+                    // the first appearance (page 1): any point of the circle around the player, at the distance of his stage
+                    distance = this.bandDistance();
+                    offsetDeg = this.random.nextDouble() * 360.0D;
                 }
                 case WATCH -> {
                     // the watcher: on the horizon in front of the player, at his usual watching distance
@@ -2124,6 +2234,25 @@ public class SlendermanEntity extends PathfinderMob {
 
     /** he comes back from the vanish with a teleport (far, mid or critically close in front of the player). */
     private void reappear(Player player) {
+        if (this.huntWake != 0) {                   // a night hunt: normal (the distance of the stage) or angry (in front of the face)
+            int kind = this.huntWake;
+            this.huntWake = 0;
+            boolean ok = this.teleportNear(player, kind == 2 ? TeleportKind.PUNISH : TeleportKind.ANY)
+                    || this.teleportNear(player, TeleportKind.FAR) || this.teleportNear(player, TeleportKind.WATCH);
+            if (ok) {
+                SlenderNightHunt.onAppeared(player);
+            } else {                                // no free spot: try again in two seconds
+                this.huntWake = kind;
+                this.vanished = true;
+                this.vanishTicks = 40;
+                this.setInvisible(true);
+            }
+            return;
+        }
+        if (this.wakeAppear) {
+            this.wakeAppear = false;
+            if (SlenderPages.get(player) <= 1 && this.teleportNear(player, TeleportKind.ANY)) return;
+        }
         if (!this.teleportNear(player, TeleportKind.FAR)) {
             this.teleportNear(player, TeleportKind.WATCH);
         }
@@ -2167,8 +2296,32 @@ public class SlendermanEntity extends PathfinderMob {
         return flatLook.normalize().dot(toMe.normalize()) > 0.3D;
     }
 
+    /**
+     * "Seen" as in the original (AIBaseScript.isHidden): he is inside the picture of the camera (a rectangle by the field of view)
+     * AND there is a clear line: from the player's eye to one of his points (the cone test of the original), or from him to the player (CanSeePlayer).
+     */
     private boolean isSeenBy(Player player) {
-        return this.isSeenBy(player, SEEN_COS);
+        Vec3 eye = player.getEyePosition();
+        Vec3 fwd = player.getViewVector(1.0F).normalize();
+        // the camera's right and up (the roll is never used)
+        Vec3 right = fwd.cross(new Vec3(0.0D, 1.0D, 0.0D));
+        if (right.lengthSqr() < 1.0E-6D) return this.isSeenBy(player, SEEN_COS);   // looking straight up or down
+        right = right.normalize();
+        Vec3 up = right.cross(fwd).normalize();
+        Boolean bodyLine = null;                                                    // CanSeePlayer, asked only when needed
+        for (double h : new double[]{3.6D, 2.6D, 1.4D, 0.4D}) {
+            Vec3 p = new Vec3(this.getX(), this.getY() + h, this.getZ());
+            Vec3 to = p.subtract(eye);
+            double f = to.dot(fwd);
+            if (to.lengthSqr() < 0.25D) return true;
+            if (f <= 0.05D) continue;                                               // behind the camera
+            if (Math.abs(to.dot(right)) > f * VIEW_TAN_H || Math.abs(to.dot(up)) > f * VIEW_TAN_V) continue;   // outside of the picture
+            BlockHitResult hit = this.level.clip(new ClipContext(eye, p, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(p) < 0.25D) return true;
+            if (bodyLine == null) bodyLine = this.hasClearLine(player);
+            if (bodyLine) return true;
+        }
+        return false;
     }
 
     private boolean isSeenBy(Player player, double minCos) {
