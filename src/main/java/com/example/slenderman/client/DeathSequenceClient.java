@@ -693,6 +693,9 @@ public final class DeathSequenceClient {
         } catch (Throwable ignored) {
         } finally {
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            // 1.20.1: the entity is drawn with depth (shifted 50 forward) and leaves it in the depth buffer; the flat layers that follow
+            // (black screen, glow, static, fisheye) would fail the depth test over the model. Clearing the depth puts them on top again.
+            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         }
         // (no dark shadow over the face any more: it is painted on the skin of the death scene)
         drawGlow(ps, cx, h * (PORTRAIT_GLOW_Y + 0.36F), h * 0.50F, h * 0.16F, 0.20F * glowFlick * GLOW_DIM, 0.50F, 0.62F, 0.62F);
