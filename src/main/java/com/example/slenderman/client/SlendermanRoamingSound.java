@@ -48,6 +48,14 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
 
     private final SlendermanEntity entity;
     private float fade = 0.0F;
+    /** client ticks of the pulse that are still left: the volume is open while > 0 (1 tick = 50 ms, the nearest to the 60 ms). */
+    private static final int PULSE_TICKS = 1;
+    private int pulseTicks = 0;
+
+    /** "on the tail": opens the (otherwise muted) loop for a moment. */
+    public void pulse() {
+        this.pulseTicks = PULSE_TICKS;
+    }
 
     public SlendermanRoamingSound(SlendermanEntity entity) {
         super(SlendermanMod.ROAMING.get(), SoundSource.HOSTILE, RandomSource.create());
@@ -74,6 +82,14 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
             return;
         }
         this.followEntity();
+        // right behind a MOVING player ("on the tail", not in view): the loop runs on, but it is muted; only a pulse opens it for ~60 ms
+        if (entity.isOnTail() && !isVisible(entity)) {
+            this.fade = this.pulseTicks > 0 ? 1.0F : 0.0F;
+            if (this.pulseTicks > 0) this.pulseTicks--;
+            this.volume = Math.max(this.fade * ROAMING_VOLUME, 0.0001F);
+            return;
+        }
+        this.pulseTicks = 0;
         boolean visible = isAudible(entity);
         // fade in over about 1 second, fade out a bit faster
         this.fade += Mth.clamp((visible ? 1.0F : 0.0F) - this.fade, -0.10F, 0.05F);
@@ -128,6 +144,13 @@ public class SlendermanRoamingSound extends AbstractTickableSoundInstance {
     public static void playCue(SlendermanEntity e, int id) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.player.distanceTo(e) > 64.0D) return;
+        if (id == SlendermanEntity.CUE_TAIL_PULSE) {
+            // the "on the tail" pulse: the roaming loop keeps running all the time (muted); the pulse only OPENS its volume for a moment
+            // (apply / revert on the same track, like the Static Heavy of the camera), so every pulse is the next piece of the real roaming track
+            clientTick(e);                                         // the loop may not exist yet: start it (he is right behind the player)
+            if (e.roamingSound instanceof SlendermanRoamingSound loop) loop.pulse();
+            return;
+        }
         SoundEvent sound = null;
         if (id >= 1 && id <= SlendermanMod.SCREAMS.size()) {
             sound = SlendermanMod.SCREAMS.get(id - 1).get();
