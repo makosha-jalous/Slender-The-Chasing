@@ -7,6 +7,10 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * The music of the Slender forest (CLIENT ONLY). It starts when the player ends up in the forest: "Tainted 1" and, right after it without any
@@ -14,7 +18,11 @@ import net.minecraft.util.RandomSource;
  *
  * It is ONE sound file (forest_tainted.ogg = Tainted 1 + Tainted 2 four times, joined sample by sample), so nothing can break between the parts.
  * This class only decides when to stop and fades the volume out over the last FADE_SECONDS.
+ *
+ * It plays only ONCE per entry into the game: after it has been played it does not start again (not after going out of the forest and back,
+ * not after a death in the forest) until the player leaves the world and enters it again and finds the forest again.
  */
+@Mod.EventBusSubscriber(modid = SlendermanMod.ID, value = Dist.CLIENT)
 public class ForestMusic extends AbstractTickableSoundInstance {
     /** how loud the music is: 1.0 = as it is in the file. */
     private static final float VOLUME = 1.0F;
@@ -27,6 +35,8 @@ public class ForestMusic extends AbstractTickableSoundInstance {
     private static final double FADE_SECONDS = 8.0D;
 
     private static ForestMusic current;
+    /** true after the music has been played in this entry into the game; cleared when the player leaves the world. */
+    private static boolean playedThisEntry = false;
 
     private final int totalTicks;
     private final int fadeTicks;
@@ -61,12 +71,19 @@ public class ForestMusic extends AbstractTickableSoundInstance {
         }
     }
 
-    /** starts the music, unless it is still playing (going in and out of the forest does not restart it). */
+    /** starts the music, but only the first time in this entry into the game (see the class comment). */
     public static void start() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
-        if (current != null && !current.isStopped()) return;
+        if (mc.player == null || playedThisEntry) return;
+        playedThisEntry = true;
         current = new ForestMusic();
         mc.getSoundManager().play(current);
+    }
+
+    /** leaving the world = the next entry into the game: the music may play again once. */
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        playedThisEntry = false;
+        current = null;
     }
 }
