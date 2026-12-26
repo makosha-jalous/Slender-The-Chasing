@@ -224,20 +224,7 @@ public class SlendermanEntity extends PathfinderMob {
     private static final float FAR_ROLL = 0.10F;
     private static final float PORT_ROLL = 0.50F;
     /** walking speed of the original: (pages + level) + 0.5 blocks per second (from the 2nd page, only while he is not seen). */
-    /** базовая скорость ходьбы (блоков/с) */
-    private static final double ORIGINAL_WALK_BASE = 1.0D;
-    /** скорость ходьбы (блоков/с) по страницам: 0..8 */
-    private static final double[] WALK_BPS_BY_PAGE = {
-        0.0D, // 0
-        0.0D, // 1
-        1.5D, // 2
-        2.0D, // 3
-        2.5D, // 4
-        3.0D, // 5
-        3.5D, // 6
-        4.0D, // 7
-        4.5D  // 8 (если нужно, можешь поменять)
-    };
+    private static final double ORIGINAL_WALK_BASE = 0.5D;
     /** 1.0 = the speed of the original in blocks per second; make it smaller to slow him down. */
     private static final double ORIGINAL_WALK_SCALE = 1.0D;
     /** pages 2-7: his walking speed, blocks per second (the same on all of these pages; only while he is not seen). */
@@ -1654,10 +1641,7 @@ public class SlendermanEntity extends PathfinderMob {
         }
         // pages 2-7: EXACTLY the original: (pages + level) + 0.5 blocks per second, no catch-up bonus. Only the last page keeps the old catch-up.
         boolean originalOnly = st >= 2 && st <= 7;
-        int pageIdx = Mth.clamp(st + LEVEL, 0, WALK_BPS_BY_PAGE.length - 1);
-        double blocksPerSecond = (WALK_BPS_BY_PAGE[pageIdx] > 0.0D
-                ? WALK_BPS_BY_PAGE[pageIdx]
-                : ORIGINAL_WALK_BASE) * ORIGINAL_WALK_SCALE;
+        double blocksPerSecond = (st + LEVEL + ORIGINAL_WALK_BASE) * ORIGINAL_WALK_SCALE;
         if (!originalOnly && dist > BAND_MAX[st]) {
             // the last page: the old distance-based catch-up behaviour.
             double playerBps = this.playerSpeed * 20.0D;
