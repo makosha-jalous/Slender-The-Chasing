@@ -224,7 +224,20 @@ public class SlendermanEntity extends PathfinderMob {
     private static final float FAR_ROLL = 0.10F;
     private static final float PORT_ROLL = 0.50F;
     /** walking speed of the original: (pages + level) + 0.5 blocks per second (from the 2nd page, only while he is not seen). */
-    private static final double ORIGINAL_WALK_BASE = 0.5D;
+    /** базовая скорость ходьбы (блоков/с) */
+    private static final double ORIGINAL_WALK_BASE = 1.0D;
+    /** скорость ходьбы (блоков/с) по страницам: 0..8 */
+    private static final double[] WALK_BPS_BY_PAGE = {
+        0.0D, // 0
+        0.0D, // 1
+        2.5D, // 2
+        3.0D, // 3
+        3.5D, // 4
+        4.0D, // 5
+        4.5D, // 6
+        5.0D, // 7
+        5.5D  // 8 (если нужно, можешь поменять)
+    };
     /** 1.0 = the speed of the original in blocks per second; make it smaller to slow him down. */
     private static final double ORIGINAL_WALK_SCALE = 1.0D;
     /** pages 2-7: his walking speed, blocks per second (the same on all of these pages; only while he is not seen). */
@@ -241,6 +254,11 @@ public class SlendermanEntity extends PathfinderMob {
     private static final int TAIL_PULSE_LOSS_TICKS = 1;
     /** the player counts as standing still after this many ticks without moving (0.4 s). */
     private static final int TAIL_STILL_TICKS = 8;
+    /**
+     * "on the tail" works only when he has really come up to the player's back: closer than this (blocks) = BEHIND_RANGE, 1.7. A player who WALKS gets the short
+     * pulses, a player who stands still the old constant drain (see updateSanity).
+     */
+    private static final double TAIL_RANGE = 1.7D;
     /** the cue id of the pulse sound (1..3 screamers, 10.. far sight, 30.. middle sight, 40 = the pulse). */
     public static final int CUE_TAIL_PULSE = 40;
     private int tailPulseWait = TAIL_PULSE_MIN_TICKS;
@@ -1641,7 +1659,10 @@ public class SlendermanEntity extends PathfinderMob {
         }
         // pages 2-7: EXACTLY the original: (pages + level) + 0.5 blocks per second, no catch-up bonus. Only the last page keeps the old catch-up.
         boolean originalOnly = st >= 2 && st <= 7;
-        double blocksPerSecond = (st + LEVEL + ORIGINAL_WALK_BASE) * ORIGINAL_WALK_SCALE;
+        int pageIdx = Mth.clamp(st + LEVEL, 0, WALK_BPS_BY_PAGE.length - 1);
+        double blocksPerSecond = (WALK_BPS_BY_PAGE[pageIdx] > 0.0D
+                ? WALK_BPS_BY_PAGE[pageIdx]
+                : ORIGINAL_WALK_BASE) * ORIGINAL_WALK_SCALE;
         if (!originalOnly && dist > BAND_MAX[st]) {
             // the last page: the old distance-based catch-up behaviour.
             double playerBps = this.playerSpeed * 20.0D;
@@ -1815,8 +1836,10 @@ public class SlendermanEntity extends PathfinderMob {
         boolean looking = seen && modelVisible && dist <= SANITY_MAX_DIST;
         // right behind the player's back (roaming.ogg plays): the sanity goes down even without looking at him
         boolean behind = modelVisible && dist <= BEHIND_RANGE && this.isBehind(player) && this.hasClearLine(player);
-        // "on the tail": right behind a player who keeps moving: no constant drain, only short pulses (the muted roaming loop is opened for ~60 ms + one tick of the loss)
-        boolean tail = behind && !looking && this.idleTicks < TAIL_STILL_TICKS;
+        // "on the tail": behind a player who keeps moving (closer than TAIL_RANGE = 1.7 blocks): no constant drain, only short pulses
+        // (the muted roaming loop is opened for ~60 ms + one tick of the loss)
+        boolean trailing = modelVisible && !looking && dist <= TAIL_RANGE && this.isBehind(player);
+        boolean tail = trailing && this.idleTicks < TAIL_STILL_TICKS;
         if (this.entityData.get(DATA_TAIL) != tail) this.entityData.set(DATA_TAIL, tail);
         boolean pulse = false;
         if (tail) {
