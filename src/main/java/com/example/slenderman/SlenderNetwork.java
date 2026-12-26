@@ -21,5 +21,7 @@ public final class SlenderNetwork {
                 SlenderFinaleMessage::encode, SlenderFinaleMessage::decode, SlenderFinaleMessage::handle);
         CHANNEL.registerMessage(2, SlenderHintMessage.class,
                 SlenderHintMessage::encode, SlenderHintMessage::decode, SlenderHintMessage::handle);
+        CHANNEL.registerMessage(3, ForestMusicMessage.class,
+                ForestMusicMessage::encode, ForestMusicMessage::decode, ForestMusicMessage::handle);
     }
 }

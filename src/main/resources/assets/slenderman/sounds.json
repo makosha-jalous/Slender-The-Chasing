@@ -7,6 +7,15 @@
       }
     ]
   },
+  "forest_tainted": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "slenderman:forest_tainted",
+        "stream": true
+      }
+    ]
+  },
   "dramatic1a": {
     "category": "hostile",
     "sounds": [

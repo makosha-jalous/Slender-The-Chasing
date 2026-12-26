@@ -268,6 +268,8 @@ public final class ForestSystem {
                     if (inside(inst, p.position(), -BIND_DEPTH)) {
                         data.bound.put(p.getUUID(), inst.id());
                         data.setDirty();
+                        // the forest music: Tainted 1, then Tainted 2 (client side, see ForestMusic)
+                        SlenderNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new ForestMusicMessage());
                         break;
                     }
                 }
@@ -310,6 +312,7 @@ public final class ForestSystem {
             p.teleportTo(level, spot.x, spot.y, spot.z, level.random.nextFloat() * 360.0F, 0.0F);
             p.setDeltaMovement(Vec3.ZERO);
             p.fallDistance = 0.0F;
+            SlenderNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new ForestMusicMessage());     // woke up in the forest: the music again
             done.add(u);
         }
         PENDING_RESPAWN.removeAll(done);

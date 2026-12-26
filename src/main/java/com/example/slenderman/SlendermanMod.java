@@ -90,6 +90,9 @@ public class SlendermanMod {
     /** the looping sound that comes from Slenderman (file: assets/slenderman/sounds/roaming.ogg). */
     public static final RegistryObject<SoundEvent> ROAMING = SOUNDS.register("roaming",
             () -> new SoundEvent(new ResourceLocation(ID, "roaming")));
+    /** the music of the Slender forest: Tainted 1 + Tainted 2 in one file (assets/slenderman/sounds/forest_tainted.ogg). */
+    public static final RegistryObject<SoundEvent> FOREST_TAINTED = SOUNDS.register("forest_tainted",
+            () -> new SoundEvent(new ResourceLocation(ID, "forest_tainted")));
 
     /**
      * the three screamer sounds (files: assets/slenderman/sounds/dramatic1a.ogg, dramatic1b.ogg, dramatic1c.ogg).
