@@ -147,8 +147,8 @@ public class SlendermanEntity extends PathfinderMob {
     /** ticks between two rolls = CHECK_MIN + random(CHECK_RAND): 1-4 pages 30-50 s, 5-6 pages 15-20 s, 7 pages 5-10 s. */
     private static final int[] CHECK_MIN  = {0, 600, 600, 600, 600, 300, 300, 100, 100};
     private static final int[] CHECK_RAND = {0, 400, 400, 400, 400, 100, 100, 100, 100};
-    /** how close he stands "right behind" the player (blocks, centre to centre). Touching him (hitboxes, about 0.7) kills; he never comes closer than about 2 blocks himself. */
-    private static final double CONTACT_DIST = 1.6D;
+    /** how close he stands "right behind" the player (blocks, centre to centre). Touching him (hitboxes, about 0.7; about 1.05 on a diagonal) kills, so he stops at 1.1 and never steps into the player's box. */
+    private static final double CONTACT_DIST = 1.1D;
     // The timed close-in after page 7 has been removed: normal stalking distance is always used.
     /** no teleport ever puts him closer than this to the player (blocks, horizontal): the hitboxes must never touch by a teleport. */
     private static final double TELEPORT_MIN_DIST = 1.1D;
@@ -250,8 +250,8 @@ public class SlendermanEntity extends PathfinderMob {
     // While the player MOVES he does not drain the sanity continuously and the roaming does not loop: every TAIL_PULSE_MIN..MAX ticks (2-3 times per second)
     // there is ONE short pulse (the roaming loop, which keeps running muted, is opened for ~60 ms + one tick of the normal sanity loss of that distance): "he jumped into the danger zone".
     // When the player stands still (TAIL_STILL_TICKS) it is the old behaviour: the roaming loops and the sanity drains without pause, death in a couple of seconds.
-    private static final int TAIL_PULSE_MIN_TICKS = 6;
-    private static final int TAIL_PULSE_MAX_TICKS = 10;
+    private static final int TAIL_PULSE_MIN_TICKS = 3;
+    private static final int TAIL_PULSE_MAX_TICKS = 5;
     /** ticks of the pulse in which the sanity is lost (one tick = 50 ms, about the 60 ms of the sound). */
     private static final int TAIL_PULSE_LOSS_TICKS = 1;
     /** the player counts as standing still after this many ticks without moving (0.4 s). */
@@ -1675,6 +1675,9 @@ public class SlendermanEntity extends PathfinderMob {
                     + Math.min(CATCH_GAP_MAX, (dist - BAND_MAX[st]) * CATCH_GAP_BPS);
         }
         blocksPerSecond = Math.min(blocksPerSecond, WALK_BPS_MAX);
+        // he walks right up to the player's back (CONTACT_DIST) but never steps INTO the player's hitbox: the last step is shortened
+        double room = Math.max(0.0D, dist - CONTACT_DIST);
+        blocksPerSecond = Math.min(blocksPerSecond, room * 20.0D * 0.8D);
         double mul = blocksPerSecond / 20.0D / BLOCKS_PER_TICK_AT_ONE;
         Vec3 goal = player.position();
         // inside a structure (corridors, rooms, caves) he follows a path around the walls instead of walking straight into them
@@ -1884,7 +1887,7 @@ public class SlendermanEntity extends PathfinderMob {
                 pulse = true;
             }
         } else {
-            this.tailPulseWait = TAIL_PULSE_MIN_TICKS;     // the first pulse comes 0.3 s after he got on the tail
+            this.tailPulseWait = 0;     // the first pulse comes at once when he steps into the zone
             this.tailPulseLoss = 0;
         }
         if (looking || (behind && !tail) || pulse) {
