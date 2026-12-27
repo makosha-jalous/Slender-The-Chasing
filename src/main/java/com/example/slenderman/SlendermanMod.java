@@ -93,6 +93,12 @@ public class SlendermanMod {
     /** the music of the Slender forest: Tainted 1 + Tainted 2 in one file (assets/slenderman/sounds/forest_tainted.ogg). */
     public static final RegistryObject<SoundEvent> FOREST_TAINTED = SOUNDS.register("forest_tainted",
             () -> new SoundEvent(new ResourceLocation(ID, "forest_tainted")));
+    /** the "point of interest" sounds (assets/slenderman/sounds/poi_1.ogg .. poi_3.ogg): one of them plays when the player first walks up to a page in a game session. */
+    public static final List<RegistryObject<SoundEvent>> POI_SOUNDS = List.of(poiSound(1), poiSound(2), poiSound(3));
+
+    private static RegistryObject<SoundEvent> poiSound(int n) {
+        return SOUNDS.register("poi_" + n, () -> new SoundEvent(new ResourceLocation(ID, "poi_" + n)));
+    }
 
     /**
      * the three screamer sounds (files: assets/slenderman/sounds/dramatic1a.ogg, dramatic1b.ogg, dramatic1c.ogg).
