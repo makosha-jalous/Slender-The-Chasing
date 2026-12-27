@@ -62,6 +62,8 @@ public class SlendermanEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_TELEPORT = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.INT);
     /** death scene for the client: 0 = none, 1 = the view turns to his face (3 s), 2 = black screen (2 s), 3 = portrait (3 s), 4 = last black screen. */
     /** watcher mode: changes when he vanishes in front of the player (the camera answers with a very short static). */
+    /** counter of the weak glitch of the near sight sound (GlitchEffect(0.16, 0.5) of the original): the camera mod reads it. */
+    private static final EntityDataAccessor<Integer> DATA_WEAK = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_BLIP = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.INT);
     /** true while he is right behind a MOVING player ("on the tail"): then the roaming does not loop, it only pulses (see TAIL_*). */
     private static final EntityDataAccessor<Boolean> DATA_TAIL = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.BOOLEAN);
@@ -431,6 +433,7 @@ public class SlendermanEntity extends PathfinderMob {
     private int watchRepos = 0;
     private int watchWait = 0;
     private int blipSeq = 0;
+    private int weakSeq = 0;
     private int deathTicks = 0;
     private UUID deathVictim = null;
     private int cueSeq = 0;
@@ -608,6 +611,7 @@ public class SlendermanEntity extends PathfinderMob {
         this.entityData.define(DATA_DEATH, 0);
         this.entityData.define(DATA_TURN, DEATH_TURN_TICKS);
         this.entityData.define(DATA_BLIP, 0);
+        this.entityData.define(DATA_WEAK, 0);
         this.entityData.define(DATA_TAIL, false);
     }
 
@@ -637,6 +641,7 @@ public class SlendermanEntity extends PathfinderMob {
 
     /** changes when the watcher vanishes in front of the player (camera: a ~60 ms static). */
     public int getBlipCue() { return this.entityData.get(DATA_BLIP); }
+    public int getWeakCue() { return this.entityData.get(DATA_WEAK); }
 
     /** he is right behind a moving player: the client plays only the short pulses, not the roaming loop. */
     public boolean isOnTail() { return this.entityData.get(DATA_TAIL); }
@@ -1697,14 +1702,19 @@ public class SlendermanEntity extends PathfinderMob {
         boolean cooldownOver = this.tickCount - this.lastSightTick >= SIGHT_COOLDOWN_TICKS;
         boolean fresh = !wasSeen;
         if (dist < SIGHT_NEAR && (cooldownOver || this.lastSawRange > 0)) {
-            this.lastSawRange = 0;
-            this.lastSightTick = this.tickCount;
-            this.scareCooldown = 0;                 // the shared cooldown of the original replaces the old one
-            this.forcedAnim = dist <= SCARE_REACH_DIST ? ACTION_LUNGE : ACTION_PEEK;   // the animation fits the distance
-            this.scareTarget = player;
-            this.scare(true, this.unseenTicks);
-            this.scareTarget = null;
-            this.forcedAnim = 0;
+            // like the original: this branch is taken by the distance and the cooldown; if the cone test fails NOTHING happens (the farther sounds are not tried)
+            if (this.playerConeTest(player)) {
+                this.lastSawRange = 0;
+                this.lastSightTick = this.tickCount;
+                this.scareCooldown = 0;                 // the shared cooldown of the original replaces the old one
+                this.forcedAnim = dist <= SCARE_REACH_DIST ? ACTION_LUNGE : ACTION_PEEK;   // the animation fits the distance
+                this.scareTarget = player;
+                this.scare(true, this.unseenTicks);
+                this.scareTarget = null;
+                this.forcedAnim = 0;
+                this.weakSeq = (this.weakSeq + 1) % 100000;     // the weak glitch of the original: GlitchEffect(0.16, 0.5)
+                this.entityData.set(DATA_WEAK, this.weakSeq);
+            }
         } else if (fresh && dist < SIGHT_MIDDLE && (cooldownOver || this.lastSawRange > 1)) {
             this.lastSawRange = 1;
             this.lastSightTick = this.tickCount;
@@ -1718,6 +1728,27 @@ public class SlendermanEntity extends PathfinderMob {
             this.entityData.set(DATA_BLIP, this.blipSeq);
             this.sendCue(10 + this.random.nextInt(SlendermanMod.SIGHTS.size()));
         }
+    }
+
+    /**
+     * PlayerConeTest of the original (AIBaseScript): closer than 20 blocks, and one of 41 rays from the camera hits him; the rays go in the
+     * direction (forward.x, forward.y, forward.z + n) for n = -0.4 .. 0.4 in steps of 0.02 (the shift is along the world Z axis, as in the original), 50 blocks long.
+     */
+    private boolean playerConeTest(Player player) {
+        if (this.distanceTo(player) >= 20.0F) return false;
+        Vec3 eye = player.getEyePosition();
+        Vec3 f = player.getViewVector(1.0F);
+        AABB box = this.getBoundingBox().inflate(0.2D);
+        for (int i = 0; i <= 40; i++) {
+            double n = -0.4D + 0.02D * i;
+            Vec3 d = new Vec3(f.x, f.y, f.z + n).normalize();
+            Vec3 end = eye.add(d.scale(50.0D));
+            java.util.Optional<Vec3> hit = box.clip(eye, end);
+            if (hit.isEmpty()) continue;
+            BlockHitResult bh = this.level.clip(new ClipContext(eye, hit.get(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (bh.getType() == HitResult.Type.MISS || bh.getLocation().distanceToSqr(hit.get()) < 0.25D) return true;
+        }
+        return false;
     }
 
     /** a spot (where he would stand) that the player could see now: inside the wide view cone with a clear line to it. */
