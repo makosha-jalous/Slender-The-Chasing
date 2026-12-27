@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "item": "slenderman:slender_page_8" },
+    "title": { "translate": "advancements.slenderman.free.title" },
+    "description": { "translate": "advancements.slenderman.free.description" },
+    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "free": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [ [ "free" ] ],
+  "rewards": { "experience": 100 }
+}
