@@ -26,8 +26,8 @@ import net.minecraftforge.network.NetworkHooks;
 public class SlenderSignEntity extends Entity {
     private static final EntityDataAccessor<Integer> DATA_FACE = SynchedEntityData.defineId(SlenderSignEntity.class, EntityDataSerializers.INT);
 
-    /** half of the width and of the height of the sign (blocks): the picture is 893 x 350, the same shape. */
-    public static final float HALF_W = 0.80F, HALF_H = 0.314F;
+    /** half of the width and of the height of the sign (blocks): 3.4 x 2 blocks. */
+    public static final float HALF_W = 1.70F, HALF_H = 1.00F;
     /** how far the sign floats in front of the wall (blocks). */
     public static final double OFFSET = 0.015D;
     /** the white glow starts at this distance (blocks). */
