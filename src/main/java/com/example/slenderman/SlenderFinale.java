@@ -68,6 +68,7 @@ public final class SlenderFinale {
     private static final class State {
         int stage = STAGE_CALM;
         int ticks;
+        int awardAt = -1;            // the achievement "I'm free": given when st.ticks falls to this (the lying picture has appeared)
         int run, runs;
         UUID slender;
         Vec3 last;
@@ -145,6 +146,10 @@ public final class SlenderFinale {
             case STAGE_TURN -> tickTurn(player, st);
             case STAGE_RUN -> tickRun(player, st);
             case STAGE_BLACK -> {
+                if (st.awardAt >= 0 && st.ticks <= st.awardAt) {
+                    st.awardAt = -1;
+                    awardFree(player);
+                }
                 if (--st.ticks <= 0) clear(player);
             }
             default -> clear(player);
@@ -252,6 +257,7 @@ public final class SlenderFinale {
     private static void beginBlack(ServerPlayer player, State st) {
         st.stage = STAGE_BLACK;
         st.ticks = (int) ((BLACK_SECONDS + WAKE_LIE_SECONDS + WAKE_RAISE_SECONDS + WAKE_MARGIN_SECONDS) * 20.0D);
+        st.awardAt = st.ticks - (int) ((BLACK_SECONDS + FADE_SECONDS) * 20.0D);   // when the lying picture has faded in
         sendStage(player, STAGE_BLACK, 0);                  // the client: black at once + the flash sound
         FlashlightLink.turnOffAll(player);                  // she lies: the flashlight is off
         discardSlender(player.level, st);
@@ -259,6 +265,17 @@ public final class SlenderFinale {
         // under the black screen: the spawn point, the other half of the day, no Slenderman
         moveToSpawn(player);
         flipDayNight((ServerLevel) player.level);
+    }
+
+    /** the achievement "I'm free" (once per player): the advancement with its experience + the card on the screen. */
+    private static void awardFree(ServerPlayer player) {
+        net.minecraft.advancements.Advancement adv = player.server.getAdvancements()
+                .getAdvancement(new net.minecraft.resources.ResourceLocation(SlendermanMod.ID, "free"));
+        if (adv == null) return;
+        net.minecraft.advancements.AdvancementProgress progress = player.getAdvancements().getOrStartProgress(adv);
+        if (progress.isDone()) return;
+        for (String criterion : progress.getRemainingCriteria()) player.getAdvancements().award(adv, criterion);
+        SlenderNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new FreeAchievementMessage());
     }
 
     private static void moveToSpawn(ServerPlayer player) {

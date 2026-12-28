@@ -28,5 +28,10 @@
   "slenderman.forest.not_found": "No suitable flat coniferous forest within %s blocks. Fly over a flatter taiga and try again.",
   "slenderman.forest.only_overworld": "The Slender forest can only be placed in the Overworld",
   "slenderman.forest.locate": "Nearest Slender forest: X %s, Z %s (%s blocks away)",
-  "slenderman.forest.locate_none": "No Slender forest known yet. Explore taiga forests or use /slender forest spawn"
+  "slenderman.forest.locate_none": "No Slender forest known yet. Explore taiga forests or use /slender forest spawn",
+  "advancements.slenderman.free.title": "I'm free",
+  "advancements.slenderman.free.description": "Collect all 8 pages and wake up at home",
+  "gui.slenderman.achievement.header": "Achievement unlocked!",
+  "gui.slenderman.achievement.title": "I'm free",
+  "gui.slenderman.achievement.xp": "+100 XP"
 }

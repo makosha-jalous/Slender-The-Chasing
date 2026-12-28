@@ -21,5 +21,6 @@ public class PageClientSetup {
     @SubscribeEvent
     public static void registerOverlays(FMLClientSetupEvent event) {
         OverlayRegistry.registerOverlayTop("slender_pages", PageHud::render);
+        OverlayRegistry.registerOverlayTop("slender_free", FreeAchievement::render);
     }
 }

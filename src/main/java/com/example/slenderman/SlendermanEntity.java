@@ -62,7 +62,11 @@ public class SlendermanEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_TELEPORT = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.INT);
     /** death scene for the client: 0 = none, 1 = the view turns to his face (3 s), 2 = black screen (2 s), 3 = portrait (3 s), 4 = last black screen. */
     /** watcher mode: changes when he vanishes in front of the player (the camera answers with a very short static). */
+    /** counter of the weak glitch of the near sight sound (GlitchEffect(0.16, 0.5) of the original): the camera mod reads it. */
+    private static final EntityDataAccessor<Integer> DATA_WEAK = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_BLIP = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.INT);
+    /** true while he is right behind a MOVING player ("on the tail"): then the roaming does not loop, it only pulses (see TAIL_*). */
+    private static final EntityDataAccessor<Boolean> DATA_TAIL = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.BOOLEAN);
     /** how long the view turns to his face in this death (ticks): the more sanity is already lost, the shorter. */
     private static final EntityDataAccessor<Integer> DATA_TURN = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_DEATH = SynchedEntityData.defineId(SlendermanEntity.class, EntityDataSerializers.INT);
@@ -143,8 +147,8 @@ public class SlendermanEntity extends PathfinderMob {
     /** ticks between two rolls = CHECK_MIN + random(CHECK_RAND): 1-4 pages 30-50 s, 5-6 pages 15-20 s, 7 pages 5-10 s. */
     private static final int[] CHECK_MIN  = {0, 600, 600, 600, 600, 300, 300, 100, 100};
     private static final int[] CHECK_RAND = {0, 400, 400, 400, 400, 100, 100, 100, 100};
-    /** how close he stands "right behind" the player (blocks, centre to centre). Touching him (hitboxes, about 0.7) kills; he never comes closer than about 2 blocks himself. */
-    private static final double CONTACT_DIST = 1.6D;
+    /** how close he stands "right behind" the player (blocks, centre to centre). Touching him (hitboxes, about 0.7; about 1.05 on a diagonal) kills, so he stops at 1.1 and never steps into the player's box. */
+    private static final double CONTACT_DIST = 1.1D;
     // The timed close-in after page 7 has been removed: normal stalking distance is always used.
     /** no teleport ever puts him closer than this to the player (blocks, horizontal): the hitboxes must never touch by a teleport. */
     private static final double TELEPORT_MIN_DIST = 1.1D;
@@ -152,35 +156,36 @@ public class SlendermanEntity extends PathfinderMob {
     private static final double START_MIN = 30.0D;
     private static final double START_MAX = 35.0D;
     /**
-     * The distance band he keeps while stalking (blocks), index = pages collected. It is NOT a fixed table any more: it is calculated by the same rule as in the
-     * original (PlayerScript.ProgressChange): after every page the NEAR limit (minrange) comes closer by an equal part of its start value, the FAR limit
-     * (maxrange) comes closer by a smaller part (the original: 1/8 and 1/12 per page), so the band gets narrower and nearer page by page.
-     * Our start values are START_MIN / START_MAX (page 1); the floors (the original has 15 of 80) keep him from going closer than that.
+     * The distance band he keeps while stalking (blocks), index = pages collected. The bands follow each other WITHOUT gaps: the NEAR limit comes closer by
+     * an equal step with every page (START_MIN at page 1 ... BAND_NEAR_AT_LAST at page 7, RANGE_FLOOR_MIN at the 8th), and the FAR limit of a page is the
+     * NEAR limit of the page before it (page 1: START_MAX). So every new page he starts exactly where the last one ended, and the band is always one step wide.
+     * Near..far by pages: 0-1: 30..35, 2: 25.7..30, 3: 21.3..25.7, 4: 17..21.3, 5: 12.7..17, 6: 8.3..12.7, 7: 4..8.3, 8: 2..4. The floors keep the band sane.
      */
     private static final double RANGE_FLOOR_MIN = 2.0D;      // he never keeps closer than this (blocks)
     private static final double RANGE_FLOOR_MAX = 4.0D;      // the far limit never goes below this
     private static final double RANGE_MIN_GAP = 2.0D;        // the far limit is always at least this much farther than the near one
-    private static final double RANGE_MAX_SLOWER = 1.5D;     // the far limit comes closer 1.5 times slower than the near one (the original: 8 : 12)
-    private static final double RANGE_CLOSING_POWER = 1.0D;  // 1 = evenly like the original; more than 1 = he stays far longer and comes close at the end; less than 1 = closer sooner
+    /** the near limit of the 7th page (the last one before the finale). */
+    private static final double BAND_NEAR_AT_LAST = 4.0D;
     private static final double[] BAND_MIN = buildBandMin();
     private static final double[] BAND_MAX = buildBandMax();
 
-    private static double closing(int st, double slower) {
-        double t = Mth.clamp((st - 1) / ((double) (SlenderPages.TOTAL - 1) * slower), 0.0D, 1.0D);
-        return 1.0D - Math.pow(t, RANGE_CLOSING_POWER);
-    }
-
     private static double[] buildBandMin() {
+        int last = SlenderPages.TOTAL - 1;                    // the 7th page
         double[] a = new double[SlenderPages.TOTAL + 1];
-        for (int st = 0; st <= SlenderPages.TOTAL; st++) a[st] = Math.max(RANGE_FLOOR_MIN, START_MIN * closing(Math.max(st, 1), 1.0D));
+        for (int st = 0; st <= SlenderPages.TOTAL; st++) {
+            if (st >= SlenderPages.TOTAL) { a[st] = RANGE_FLOOR_MIN; continue; }
+            double t = (Math.max(st, 1) - 1) / (double) (last - 1);
+            a[st] = Math.max(RANGE_FLOOR_MIN, START_MIN + (BAND_NEAR_AT_LAST - START_MIN) * t);
+        }
         return a;
     }
 
     private static double[] buildBandMax() {
+        double[] min = buildBandMin();
         double[] a = new double[SlenderPages.TOTAL + 1];
         for (int st = 0; st <= SlenderPages.TOTAL; st++) {
-            double min = Math.max(RANGE_FLOOR_MIN, START_MIN * closing(Math.max(st, 1), 1.0D));
-            a[st] = Math.max(Math.max(RANGE_FLOOR_MAX, min + RANGE_MIN_GAP), START_MAX * closing(Math.max(st, 1), RANGE_MAX_SLOWER));
+            double far = st <= 1 ? START_MAX : min[st - 1];
+            a[st] = Math.max(Math.max(RANGE_FLOOR_MAX, min[st] + RANGE_MIN_GAP), far);
         }
         return a;
     }
@@ -221,11 +226,45 @@ public class SlendermanEntity extends PathfinderMob {
     private static final float FAR_ROLL = 0.10F;
     private static final float PORT_ROLL = 0.50F;
     /** walking speed of the original: (pages + level) + 0.5 blocks per second (from the 2nd page, only while he is not seen). */
-    private static final double ORIGINAL_WALK_BASE = 0.5D;
+    /** базовая скорость ходьбы (блоков/с) */
+    private static final double ORIGINAL_WALK_BASE = 1.0D;
+    /** скорость ходьбы (блоков/с) по страницам: 0..8 */
+    private static final double[] WALK_BPS_BY_PAGE = {
+        0.0D, // 0
+        0.0D, // 1
+        2.5D, // 2
+        3.0D, // 3
+        3.5D, // 4
+        4.0D, // 5
+        4.5D, // 6
+        5.0D, // 7
+        5.5D  // 8 (если нужно, можешь поменять)
+    };
     /** 1.0 = the speed of the original in blocks per second; make it smaller to slow him down. */
     private static final double ORIGINAL_WALK_SCALE = 1.0D;
     /** pages 2-7: his walking speed, blocks per second (the same on all of these pages; only while he is not seen). */
-    private static final double FIXED_WALK_BPS = 2.0D;
+    private static final double FIXED_WALK_BPS = 2.0D;   // (not used any more: pages 2-7 walk at the speed of the original, pages + 0.5 blocks per second)
+
+    // ---- "on the tail": he is right behind a player who keeps moving ----
+    // The walking speed of the original (pages + 0.5 blocks per second) is faster than the player from about the 5th page, so he is always right behind.
+    // While the player MOVES he does not drain the sanity continuously and the roaming does not loop: every TAIL_PULSE_MIN..MAX ticks (2-3 times per second)
+    // there is ONE short pulse (the roaming loop, which keeps running muted, is opened for ~60 ms + one tick of the normal sanity loss of that distance): "he jumped into the danger zone".
+    // When the player stands still (TAIL_STILL_TICKS) it is the old behaviour: the roaming loops and the sanity drains without pause, death in a couple of seconds.
+    private static final int TAIL_PULSE_MIN_TICKS = 3;
+    private static final int TAIL_PULSE_MAX_TICKS = 5;
+    /** ticks of the pulse in which the sanity is lost (one tick = 50 ms, about the 60 ms of the sound). */
+    private static final int TAIL_PULSE_LOSS_TICKS = 1;
+    /** the player counts as standing still after this many ticks without moving (0.4 s). */
+    private static final int TAIL_STILL_TICKS = 8;
+    /**
+     * "on the tail" works only when he has really come up to the player's back: closer than this (blocks) = BEHIND_RANGE, 1.7. A player who WALKS gets the short
+     * pulses, a player who stands still the old constant drain (see updateSanity).
+     */
+    private static final double TAIL_RANGE = 1.7D;
+    /** the cue id of the pulse sound (1..3 screamers, 10.. far sight, 30.. middle sight, 40 = the pulse). */
+    public static final int CUE_TAIL_PULSE = 40;
+    private int tailPulseWait = TAIL_PULSE_MIN_TICKS;
+    private int tailPulseLoss = 0;
     /**
      * Keeping the page distance: when he is farther than the band of the page (BAND_MAX), he walks at least as fast as the player times this
      * (index = pages), so he always manages to come back to his distance; the more pages, the faster than the player he is.
@@ -394,6 +433,7 @@ public class SlendermanEntity extends PathfinderMob {
     private int watchRepos = 0;
     private int watchWait = 0;
     private int blipSeq = 0;
+    private int weakSeq = 0;
     private int deathTicks = 0;
     private UUID deathVictim = null;
     private int cueSeq = 0;
@@ -571,6 +611,8 @@ public class SlendermanEntity extends PathfinderMob {
         this.entityData.define(DATA_DEATH, 0);
         this.entityData.define(DATA_TURN, DEATH_TURN_TICKS);
         this.entityData.define(DATA_BLIP, 0);
+        this.entityData.define(DATA_WEAK, 0);
+        this.entityData.define(DATA_TAIL, false);
     }
 
     public int getAction() { return this.entityData.get(DATA_ACTION); }
@@ -599,6 +641,10 @@ public class SlendermanEntity extends PathfinderMob {
 
     /** changes when the watcher vanishes in front of the player (camera: a ~60 ms static). */
     public int getBlipCue() { return this.entityData.get(DATA_BLIP); }
+    public int getWeakCue() { return this.entityData.get(DATA_WEAK); }
+
+    /** he is right behind a moving player: the client plays only the short pulses, not the roaming loop. */
+    public boolean isOnTail() { return this.entityData.get(DATA_TAIL); }
 
     public int getActionSide() { return this.entityData.get(DATA_SIDE); }
 
@@ -1600,8 +1646,8 @@ public class SlendermanEntity extends PathfinderMob {
     }
 
     /**
-     * From page 2 through page 7 he walks at a fixed FIXED_WALK_BPS (2 blocks per second), only while unseen.
-     * The player-distance catch-up bonus is deliberately disabled for these stages so it cannot raise that speed.
+     * From page 2 through page 7 he walks at the speed of the original game ((pages + 0.5) blocks per second: 2.5 on the 2nd page ... 7.5 on the 7th),
+     * only while unseen. The catch-up bonus is not used on these pages. Right behind a moving player see TAIL_* (pulses instead of a constant drain).
      */
     private boolean originalWalk(Player player, double dist) {
         int st = Mth.clamp(this.stage, 1, SlenderPages.TOTAL);
@@ -1616,17 +1662,22 @@ public class SlendermanEntity extends PathfinderMob {
             this.getNavigation().stop();
             return false;
         }
-        boolean fixedWalkSpeed = st >= 2 && st <= 7;
-        double blocksPerSecond = fixedWalkSpeed
-                ? FIXED_WALK_BPS
-                : (st + LEVEL + ORIGINAL_WALK_BASE) * ORIGINAL_WALK_SCALE;
-        if (!fixedWalkSpeed && dist > BAND_MAX[st]) {
-            // Outside pages 2-7, retain the original distance-based catch-up behavior.
+        // pages 2-7: EXACTLY the original: (pages + level) + 0.5 blocks per second, no catch-up bonus. Only the last page keeps the old catch-up.
+        boolean originalOnly = st >= 2 && st <= 7;
+        int pageIdx = Mth.clamp(st + LEVEL, 0, WALK_BPS_BY_PAGE.length - 1);
+        double blocksPerSecond = (WALK_BPS_BY_PAGE[pageIdx] > 0.0D
+                ? WALK_BPS_BY_PAGE[pageIdx]
+                : ORIGINAL_WALK_BASE) * ORIGINAL_WALK_SCALE;
+        if (!originalOnly && dist > BAND_MAX[st]) {
+            // the last page: the old distance-based catch-up behaviour.
             double playerBps = this.playerSpeed * 20.0D;
             blocksPerSecond = Math.max(blocksPerSecond, playerBps * CATCH_PLAYER_MUL[st])
                     + Math.min(CATCH_GAP_MAX, (dist - BAND_MAX[st]) * CATCH_GAP_BPS);
         }
         blocksPerSecond = Math.min(blocksPerSecond, WALK_BPS_MAX);
+        // he walks right up to the player's back (CONTACT_DIST) but never steps INTO the player's hitbox: the last step is shortened
+        double room = Math.max(0.0D, dist - CONTACT_DIST);
+        blocksPerSecond = Math.min(blocksPerSecond, room * 20.0D * 0.8D);
         double mul = blocksPerSecond / 20.0D / BLOCKS_PER_TICK_AT_ONE;
         Vec3 goal = player.position();
         // inside a structure (corridors, rooms, caves) he follows a path around the walls instead of walking straight into them
@@ -1654,14 +1705,19 @@ public class SlendermanEntity extends PathfinderMob {
         boolean cooldownOver = this.tickCount - this.lastSightTick >= SIGHT_COOLDOWN_TICKS;
         boolean fresh = !wasSeen;
         if (dist < SIGHT_NEAR && (cooldownOver || this.lastSawRange > 0)) {
-            this.lastSawRange = 0;
-            this.lastSightTick = this.tickCount;
-            this.scareCooldown = 0;                 // the shared cooldown of the original replaces the old one
-            this.forcedAnim = dist <= SCARE_REACH_DIST ? ACTION_LUNGE : ACTION_PEEK;   // the animation fits the distance
-            this.scareTarget = player;
-            this.scare(true, this.unseenTicks);
-            this.scareTarget = null;
-            this.forcedAnim = 0;
+            // like the original: this branch is taken by the distance and the cooldown; if the cone test fails NOTHING happens (the farther sounds are not tried)
+            if (this.playerConeTest(player)) {
+                this.lastSawRange = 0;
+                this.lastSightTick = this.tickCount;
+                this.scareCooldown = 0;                 // the shared cooldown of the original replaces the old one
+                this.forcedAnim = dist <= SCARE_REACH_DIST ? ACTION_LUNGE : ACTION_PEEK;   // the animation fits the distance
+                this.scareTarget = player;
+                this.scare(true, this.unseenTicks);
+                this.scareTarget = null;
+                this.forcedAnim = 0;
+                this.weakSeq = (this.weakSeq + 1) % 100000;     // the weak glitch of the original: GlitchEffect(0.16, 0.5)
+                this.entityData.set(DATA_WEAK, this.weakSeq);
+            }
         } else if (fresh && dist < SIGHT_MIDDLE && (cooldownOver || this.lastSawRange > 1)) {
             this.lastSawRange = 1;
             this.lastSightTick = this.tickCount;
@@ -1675,6 +1731,27 @@ public class SlendermanEntity extends PathfinderMob {
             this.entityData.set(DATA_BLIP, this.blipSeq);
             this.sendCue(10 + this.random.nextInt(SlendermanMod.SIGHTS.size()));
         }
+    }
+
+    /**
+     * PlayerConeTest of the original (AIBaseScript): closer than 20 blocks, and one of 41 rays from the camera hits him; the rays go in the
+     * direction (forward.x, forward.y, forward.z + n) for n = -0.4 .. 0.4 in steps of 0.02 (the shift is along the world Z axis, as in the original), 50 blocks long.
+     */
+    private boolean playerConeTest(Player player) {
+        if (this.distanceTo(player) >= 20.0F) return false;
+        Vec3 eye = player.getEyePosition();
+        Vec3 f = player.getViewVector(1.0F);
+        AABB box = this.getBoundingBox().inflate(0.2D);
+        for (int i = 0; i <= 40; i++) {
+            double n = -0.4D + 0.02D * i;
+            Vec3 d = new Vec3(f.x, f.y, f.z + n).normalize();
+            Vec3 end = eye.add(d.scale(50.0D));
+            java.util.Optional<Vec3> hit = box.clip(eye, end);
+            if (hit.isEmpty()) continue;
+            BlockHitResult bh = this.level.clip(new ClipContext(eye, hit.get(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (bh.getType() == HitResult.Type.MISS || bh.getLocation().distanceToSqr(hit.get()) < 0.25D) return true;
+        }
+        return false;
     }
 
     /** a spot (where he would stand) that the player could see now: inside the wide view cone with a clear line to it. */
@@ -1793,7 +1870,27 @@ public class SlendermanEntity extends PathfinderMob {
         boolean looking = seen && modelVisible && dist <= SANITY_MAX_DIST;
         // right behind the player's back (roaming.ogg plays): the sanity goes down even without looking at him
         boolean behind = modelVisible && dist <= BEHIND_RANGE && this.isBehind(player) && this.hasClearLine(player);
-        if (looking || behind) {
+        // "on the tail": behind a player who keeps moving (closer than TAIL_RANGE = 1.7 blocks): no constant drain, only short pulses
+        // (the muted roaming loop is opened for ~60 ms + one tick of the loss)
+        boolean trailing = modelVisible && !looking && dist <= TAIL_RANGE && this.isBehind(player);
+        boolean tail = trailing && this.idleTicks < TAIL_STILL_TICKS;
+        if (this.entityData.get(DATA_TAIL) != tail) this.entityData.set(DATA_TAIL, tail);
+        boolean pulse = false;
+        if (tail) {
+            if (--this.tailPulseWait <= 0) {
+                this.tailPulseWait = TAIL_PULSE_MIN_TICKS + this.random.nextInt(TAIL_PULSE_MAX_TICKS - TAIL_PULSE_MIN_TICKS + 1);
+                this.tailPulseLoss = TAIL_PULSE_LOSS_TICKS;
+                this.sendCue(CUE_TAIL_PULSE);
+            }
+            if (this.tailPulseLoss > 0) {
+                this.tailPulseLoss--;
+                pulse = true;
+            }
+        } else {
+            this.tailPulseWait = 0;     // the first pulse comes at once when he steps into the zone
+            this.tailPulseLoss = 0;
+        }
+        if (looking || (behind && !tail) || pulse) {
             // the flashlight of the original: focused = 2^(-d/10), otherwise 2^(-d*2/10)
             value += SlenderSanity.lossPerTick(dist, FlashlightLink.isOnAndFocused(player));
             this.sanityDelay = 0;     // the original recovers at once, without a pause
