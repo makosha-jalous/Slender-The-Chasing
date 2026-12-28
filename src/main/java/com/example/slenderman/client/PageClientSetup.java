@@ -15,6 +15,7 @@ public class PageClientSetup {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(SlendermanMod.PAGE.get(), SlenderPageRenderer::new);
         event.registerEntityRenderer(SlendermanMod.DECAL.get(), SlenderDecalRenderer::new);
+        event.registerEntityRenderer(SlendermanMod.SIGN.get(), SlenderSignRenderer::new);
     }
 
     @SubscribeEvent

@@ -45,6 +45,9 @@ public final class ForestMap {
     private static final List<Slot> SLOTS = new ArrayList<>();
     private static final List<CompoundTag> DECALS = new ArrayList<>();
     private static int groups;
+    /** the Oakside Park sign of the map (data/slenderman/forest_sign.txt: "x y z FACE", relative to the origin); null = the file is not there. */
+    private static double[] signPos;
+    private static Direction signFace;
 
     private ForestMap() {}
 
@@ -66,6 +69,21 @@ public final class ForestMap {
             }
             ListTag dc = root.getList("decals", Tag.TAG_COMPOUND);
             for (int i = 0; i < dc.size(); i++) DECALS.add(dc.getCompound(i).copy());
+            try (InputStream sin = ForestMap.class.getResourceAsStream("/data/slenderman/forest_sign.txt")) {
+                if (sin != null) {
+                    for (String line : new String(sin.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                        line = line.trim();
+                        if (line.isEmpty() || line.startsWith("#")) continue;
+                        String[] w = line.split("\\s+");
+                        if (w.length < 4) continue;
+                        Direction f = Direction.byName(w[3].toLowerCase());
+                        if (f == null || !f.getAxis().isHorizontal()) continue;
+                        signPos = new double[]{Double.parseDouble(w[0]), Double.parseDouble(w[1]), Double.parseDouble(w[2])};
+                        signFace = f;
+                        break;
+                    }
+                }
+            }
             loaded = true;
         } catch (Exception e) {
             throw new IllegalStateException("Slender forest map could not be read", e);
@@ -97,6 +115,13 @@ public final class ForestMap {
             out.add(new int[]{inGroup.get(r.nextInt(inGroup.size())), nums.get(i)});
         }
         return out;
+    }
+
+    /** is this spot (absolute) inside the map at origin? Then the position relative to the origin is returned, else null. */
+    public static double[] relative(BlockPos origin, double x, double y, double z) {
+        double rx = x - origin.getX(), rz = z - origin.getZ();
+        if (rx < 0 || rz < 0 || rx >= W || rz >= L) return null;
+        return new double[]{rx, y - origin.getY(), rz};
     }
 
     /** puts the part of the map that lies in this chunk into the world. Returns nothing; the chunk has to be loaded. */
@@ -146,6 +171,17 @@ public final class ForestMap {
             t.put("Pos", np);
             t.remove("UUID");
             EntityType.create(t, level).ifPresent(level::addFreshEntity);
+        }
+        // the big sign of Oakside Park hangs on its wall of the map (once: not again if it is already there or was taken)
+        if (signPos != null) {
+            double wx = origin.getX() + signPos[0], wy = origin.getY() + signPos[1], wz = origin.getZ() + signPos[2];
+            if (wx >= cp.getMinBlockX() && wx < cp.getMinBlockX() + 16 && wz >= cp.getMinBlockZ() && wz < cp.getMinBlockZ() + 16
+                    && level.getEntitiesOfClass(SlenderSignEntity.class, new net.minecraft.world.phys.AABB(wx - 1, wy - 1, wz - 1, wx + 1, wy + 1, wz + 1)).isEmpty()) {
+                SlenderSignEntity sign = new SlenderSignEntity(SlendermanMod.SIGN.get(), level);
+                sign.setup(signFace);
+                sign.setPos(wx, wy, wz);
+                level.addFreshEntity(sign);
+            }
         }
     }
 }

@@ -34,5 +34,14 @@
   "advancements.slenderman.free.description": "Collect all 8 pages and wake up at home",
   "gui.slenderman.achievement.header": "Achievement unlocked!",
   "gui.slenderman.achievement.title": "I'm free",
-  "gui.slenderman.achievement.xp": "+100 XP"
+  "gui.slenderman.achievement.xp": "+100 XP",
+  "advancements.slenderman.sign.title": "I'll just...Take THIS...I guess?",
+  "advancements.slenderman.sign.description": "Take the huge Oakside Park sign",
+  "gui.slenderman.achievement2.title": "I'll just...Take THIS...I guess?",
+  "gui.slenderman.achievement2.xp": "+50 XP",
+  "slenderman.sign.placed": "The Oakside Park sign is hung on the wall you are looking at",
+  "slenderman.sign.no_block": "Look at a wall (closer than 6 blocks)",
+  "slenderman.sign.not_wall": "The sign can only hang on the side of a block (a wall)",
+  "slenderman.sign.removed": "Signs removed nearby: %s",
+  "slenderman.sign.relative": "Sign place in the Slender forest (for the mod, send this line): %s"
 }

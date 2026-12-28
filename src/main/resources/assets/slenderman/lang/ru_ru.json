@@ -34,5 +34,14 @@
   "advancements.slenderman.free.description": "Собрать все 8 страниц и очнуться дома",
   "gui.slenderman.achievement.header": "Достижение получено!",
   "gui.slenderman.achievement.title": "Я свободна",
-  "gui.slenderman.achievement.xp": "+100 опыта"
+  "gui.slenderman.achievement.xp": "+100 опыта",
+  "advancements.slenderman.sign.title": "Я...ЭТО, унесу??",
+  "advancements.slenderman.sign.description": "Забрать огромный знак парка Оуксайд",
+  "gui.slenderman.achievement2.title": "Я...ЭТО, унесу??",
+  "gui.slenderman.achievement2.xp": "+50 опыта",
+  "slenderman.sign.placed": "Знак парка Оуксайд повешен на стену, на которую ты смотришь",
+  "slenderman.sign.no_block": "Смотри на стену (ближе 6 блоков)",
+  "slenderman.sign.not_wall": "Знак вешается только на боковую сторону блока (стену)",
+  "slenderman.sign.removed": "Убрано знаков рядом: %s",
+  "slenderman.sign.relative": "Место знака в Слендер-лесу (для мода, пришли эту строку): %s"
 }

@@ -1,6 +1,7 @@
 package com.example.slenderman.client;
 
 import com.example.slenderman.SlenderPageEntity;
+import com.example.slenderman.SlenderSignEntity;
 import com.example.slenderman.SlendermanMod;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -69,10 +70,10 @@ public final class PageHighlight {
 
     // ---------------------------------------------------------------- state
     private static final class Cand {
-        final SlenderPageEntity page;
+        final Entity page;
         boolean visible;
         double dist;
-        Cand(SlenderPageEntity page) { this.page = page; }
+        Cand(Entity page) { this.page = page; }
     }
 
     private static final List<Cand> CANDS = new ArrayList<>();
@@ -83,6 +84,17 @@ public final class PageHighlight {
     private static long lastNs;
 
     private PageHighlight() {}
+
+    /** the page and the Oakside sign glow the same way; the big sign from a little farther. */
+    private static double reach(Entity e) { return e instanceof SlenderSignEntity ? SlenderSignEntity.GLOW_DIST : DIST; }
+
+    private static Direction faceOf(Entity e) {
+        return e instanceof SlenderSignEntity s ? s.getFace() : ((SlenderPageEntity) e).getFace();
+    }
+
+    private static float rollOf(Entity e) {
+        return e instanceof SlenderSignEntity ? 0.0F : ((SlenderPageEntity) e).getRoll();
+    }
 
     // ---------------------------------------------------------------- which pages are near and in sight (20 times a second)
     @SubscribeEvent
@@ -96,13 +108,14 @@ public final class PageHighlight {
         }
         Vec3 eye = mc.player.getEyePosition();
         for (Entity en : mc.level.entitiesForRendering()) {
-            if (!(en instanceof SlenderPageEntity pg) || pg.isRemoved()) continue;
+            if (!(en instanceof SlenderPageEntity || en instanceof SlenderSignEntity) || en.isRemoved()) continue;
+            Entity pg = en;
             Vec3 c = pg.position();
             double d = eye.distanceTo(c);
-            if (d > DIST + 0.5D) continue;
+            if (d > reach(pg) + 0.5D) continue;
             Cand cand = new Cand(pg);
             cand.dist = d;
-            Direction f = pg.getFace();
+            Direction f = faceOf(pg);
             Vec3 n = new Vec3(f.getStepX(), f.getStepY(), f.getStepZ());
             boolean front = n.dot(eye.subtract(c)) > 0.0D;           // we look at the printed side, not at the back
             Vec3 target = c.add(n.scale(0.03D));
@@ -137,7 +150,7 @@ public final class PageHighlight {
         try {
             for (Cand c : CANDS) {
                 if (c.page.isRemoved()) continue;
-                float near = Mth.clamp((float) (DIST - c.dist) / FADE_RANGE, 0F, 1F);
+                float near = Mth.clamp((float) (reach(c.page) - c.dist) / FADE_RANGE, 0F, 1F);
                 float goal = c.visible ? near * near * (3F - 2F * near) : 0F;
                 float lv = LEVEL.getOrDefault(c.page.getId(), 0F);
                 lv += (goal - lv) * Math.min(1F, dt * FADE_SPEED);
@@ -181,18 +194,20 @@ public final class PageHighlight {
     // ---------------------------------------------------------------- the sheet on the screen
 
     /** the four corners of the sheet in gui coordinates (x0, y0, x1, y1, ...), or null when one of them is behind the camera / it is too small. */
-    private static float[] projectSheet(SlenderPageEntity pg, int gw, int gh) {
+    private static float[] projectSheet(Entity pg, int gw, int gh) {
         // the same turns as SlenderPageRenderer: the face of the block, then the small tilt of the sheet around its own axis
-        Direction face = pg.getFace();
+        Direction face = faceOf(pg);
         Quaternionf q;
         switch (face) {
             case UP -> q = Axis.XP.rotationDegrees(-90.0F);
             case DOWN -> q = Axis.XP.rotationDegrees(90.0F);
             default -> q = Axis.YP.rotationDegrees(-face.toYRot());
         }
-        q.mul(Axis.ZP.rotationDegrees(pg.getRoll()));
+        q.mul(Axis.ZP.rotationDegrees(rollOf(pg)));
         Vec3 c = pg.position();
-        float[][] corner = {{-HALF_W, -HALF_H}, {HALF_W, -HALF_H}, {HALF_W, HALF_H}, {-HALF_W, HALF_H}};
+        float hw = pg instanceof SlenderSignEntity ? SlenderSignEntity.HALF_W : HALF_W;
+        float hh = pg instanceof SlenderSignEntity ? SlenderSignEntity.HALF_H : HALF_H;
+        float[][] corner = {{-hw, -hh}, {hw, -hh}, {hw, hh}, {-hw, hh}};
         float[] out = new float[8];
         for (int i = 0; i < 4; i++) {
             Vector3f v = new Vector3f(corner[i][0], corner[i][1], 0F);

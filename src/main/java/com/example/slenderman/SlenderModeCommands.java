@@ -18,6 +18,7 @@ import java.util.List;
 
 /**
  * /slender god [on|off]    - God Mode: no sanity loss, no damage, no death scene
+ * /slender sign <set|remove> - hangs the Oakside Park sign on the wall you look at / removes the signs near you
  * /slender kill            - kills every Slenderman and resets the pages of all players
  * /slender forest <spawn|locate> - the Slender forest (a big map with the 8 pages) in the nearest flat coniferous forest / where it is
  * /slender watch [on|off]  - watcher mode: he only watches from far away, nothing is lost
@@ -47,11 +48,31 @@ public final class SlenderModeCommands {
                 .then(Commands.literal("forest")
                         .then(Commands.literal("spawn").executes(c -> forestSpawn(c)))
                         .then(Commands.literal("locate").executes(c -> forestLocate(c))))
+                .then(Commands.literal("sign")
+                        .then(Commands.literal("set").executes(SlenderModeCommands::signSet))
+                        .then(Commands.literal("remove").executes(SlenderModeCommands::signRemove)))
                 .then(Commands.literal("kill").executes(SlenderModeCommands::kill))
                 .then(Commands.literal("watch")
                         .executes(c -> watch(c, null))
                         .then(Commands.literal("on").executes(c -> watch(c, true)))
                         .then(Commands.literal("off").executes(c -> watch(c, false)))));
+    }
+
+    /** /slender sign set: hangs the Oakside Park sign on the wall you are looking at. */
+    private static int signSet(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        int r = SlenderSign.place(player);
+        if (r == -1) c.getSource().sendFailure(Component.translatable("slenderman.sign.no_block"));
+        else if (r == -2) c.getSource().sendFailure(Component.translatable("slenderman.sign.not_wall"));
+        else c.getSource().sendSuccess(() -> Component.translatable("slenderman.sign.placed"), true);
+        return r > 0 ? 1 : 0;
+    }
+
+    /** /slender sign remove: takes away the signs near you. */
+    private static int signRemove(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        int n = SlenderSign.removeAround(c.getSource().getPlayerOrException());
+        c.getSource().sendSuccess(() -> Component.translatable("slenderman.sign.removed", n), true);
+        return n;
     }
 
     /** /slender animations ...: the nearest Slenderman (within 160 blocks) shows the animation in front of the player. */
