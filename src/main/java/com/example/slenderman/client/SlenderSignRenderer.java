@@ -40,7 +40,7 @@ public class SlenderSignRenderer extends EntityRenderer<SlenderSignEntity> {
     @Override
     public void render(SlenderSignEntity entity, float entityYaw, float partialTicks, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
-        BlockPos front = new BlockPos(entity.getX(), entity.getY(), entity.getZ());
+        BlockPos front = BlockPos.containing(entity.getX(), entity.getY(), entity.getZ());
         int light = LevelRenderer.getLightColor(entity.level(), front);
 
         poseStack.pushPose();
