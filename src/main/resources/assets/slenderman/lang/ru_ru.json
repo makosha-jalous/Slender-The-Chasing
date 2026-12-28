@@ -29,5 +29,10 @@
   "slenderman.forest.only_overworld": "Слендер-лес можно разместить только в Верхнем мире",
   "slenderman.forest.locate": "Ближайший слендер-лес: X %s, Z %s (в %s блоках)",
   "slenderman.forest.locate_none": "Слендер-лес пока не найден. Исследуй хвойные леса или используй /slender forest spawn",
-  "itemGroup.slenderman": "Slenderman"
+  "itemGroup.slenderman": "Slenderman",
+  "advancements.slenderman.free.title": "Я свободна",
+  "advancements.slenderman.free.description": "Собрать все 8 страниц и очнуться дома",
+  "gui.slenderman.achievement.header": "Достижение получено!",
+  "gui.slenderman.achievement.title": "Я свободна",
+  "gui.slenderman.achievement.xp": "+100 опыта"
 }

@@ -7,6 +7,18 @@
       }
     ]
   },
+  "poi_1": { "category": "master", "sounds": [ { "name": "slenderman:poi_1" } ] },
+  "poi_2": { "category": "master", "sounds": [ { "name": "slenderman:poi_2" } ] },
+  "poi_3": { "category": "master", "sounds": [ { "name": "slenderman:poi_3" } ] },
+  "forest_tainted": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "slenderman:forest_tainted",
+        "stream": true
+      }
+    ]
+  },
   "dramatic1a": {
     "category": "hostile",
     "sounds": [

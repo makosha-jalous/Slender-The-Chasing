@@ -20,5 +20,6 @@ public class PageClientSetup {
     @SubscribeEvent
     public static void registerOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("slender_pages", PageHud::render);
+        event.registerAboveAll("slender_free", FreeAchievement::render);
     }
 }

@@ -56,6 +56,16 @@ public class PageHud {
         customText = HINT_TEXT;
     }
 
+    /** true = the text stands in the upper part of the screen (mirrored: its base line is as far from the top as the usual one is from the bottom). */
+    private static boolean atTop = false;
+
+    /** a short text in the same style, animation and size, but in the UPPER part of the screen (the "I need to stay alert" when a page is approached). */
+    public static void showTopText(String text) {
+        show(0);
+        customText = text;
+        atTop = true;
+    }
+
     /** any other short text in the same place and style (used by the flashlight mod, by reflection): the same 4 seconds and the same flicker. */
     public static void showText(String text) {
         show(0);
@@ -65,6 +75,7 @@ public class PageHud {
     /** called when the server says the player collected a page. */
     public static void show(int count) {
         customText = null;
+        atTop = false;
         shownCount = count;
         ticksLeft = SHOW_TICKS;
         try {
@@ -123,7 +134,7 @@ public class PageHud {
 
         poseStack.pushPose();
         // the letters stand on the base line (in the Minecraft font it lies 7 pixels under the top of the line)
-        poseStack.translate(width / 2.0F, height * BASELINE_Y, 0.0F);
+        poseStack.translate(width / 2.0F, height * (atTop ? 1.0F - BASELINE_Y : BASELINE_Y), 0.0F);
         poseStack.scale(scale, scale, 1.0F);
         graphics.drawString(font, line, (int) (-font.width(line) / 2.0F), -7, (alpha << 24) | 0xFFFFFF, false);
         poseStack.popPose();
