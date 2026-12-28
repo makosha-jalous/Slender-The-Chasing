@@ -53,6 +53,15 @@ public class SlendermanMod {
                     .updateInterval(Integer.MAX_VALUE)
                     .build("slender_page"));
 
+    /** the big sign of Oakside Park on a wall (see SlenderSignEntity). Static, like the pages. */
+    public static final RegistryObject<EntityType<SlenderSignEntity>> SIGN = ENTITIES.register("slender_sign",
+            () -> EntityType.Builder.<SlenderSignEntity>of(SlenderSignEntity::new, MobCategory.MISC)
+                    .sized(1.6F, 0.6F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build("slender_sign"));
+
     /**
      * a pencil drawing stuck to a surface (see SlenderDecalEntity): white scribble, Slenderman, trees. Static, like the pages.
      */
