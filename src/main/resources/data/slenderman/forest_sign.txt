@@ -1,2 +1,2 @@
 # Oakside Park sign: "x y z FACE" relative to the forest origin (FACE = NORTH, SOUTH, EAST or WEST).
-# Hang the sign with /slender sign set inside a spawned forest: the game prints the line. Put the line here (without the #).
+133.798 8.993 220.031 WEST
