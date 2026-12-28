@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "item": "minecraft:oak_sign" },
+    "title": { "translate": "advancements.slenderman.sign.title" },
+    "description": { "translate": "advancements.slenderman.sign.description" },
+    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "sign": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [ [ "sign" ] ],
+  "rewards": { "experience": 50 }
+}
