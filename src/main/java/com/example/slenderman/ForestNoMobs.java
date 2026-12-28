@@ -25,7 +25,7 @@ public final class ForestNoMobs {
         // only the "by itself" kinds are stopped
         if (type != MobSpawnType.NATURAL && type != MobSpawnType.SPAWNER && type != MobSpawnType.PATROL
                 && type != MobSpawnType.REINFORCEMENT && type != MobSpawnType.EVENT && type != MobSpawnType.JOCKEY) return;
-        if (!(event.getLevel() instanceof ServerLevelAccessor accessor)) return;
+        ServerLevelAccessor accessor = event.getLevel();   // 1.20: already a ServerLevelAccessor
         ServerLevel level = accessor.getLevel();
         if (level.dimension() != Level.OVERWORLD) return;
         ForestData data = ForestData.get(level);
